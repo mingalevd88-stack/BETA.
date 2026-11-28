@@ -225,6 +225,24 @@ class BetaQA(unittest.TestCase):
         self.page.evaluate(gesture, 20)
         self.page.wait_for_function("!document.querySelector('#sheet').classList.contains('swipe-settle')")
         self.assertTrue(self.page.evaluate('window.__betaPlayerDebug().nowOpen'))
+        # An interrupted touch must restore the sheet without dismissing it.
+        self.page.evaluate("""() => {
+            const body = document.querySelector('#nowbody');
+            const sheet = document.querySelector('#sheet');
+            const fire = (type, y) => {
+                const touch = new Touch({identifier: 3, target: body, clientX: 120, clientY: y});
+                body.dispatchEvent(new TouchEvent(type, {bubbles:true, cancelable:true,
+                    touches:type==='touchcancel'?[]:[touch], changedTouches:[touch]}));
+            };
+            fire('touchstart', 200);
+            fire('touchmove', 340);
+            if (!sheet.classList.contains('dragging')) throw new Error('Expected active drag');
+            fire('touchcancel', 340);
+            if (sheet.classList.contains('dragging') || sheet.classList.contains('swipe-settle') ||
+                sheet.style.transform || sheet.style.opacity)
+                throw new Error('Cancelled gesture did not restore sheet');
+        }""")
+        self.assertTrue(self.page.evaluate('window.__betaPlayerDebug().nowOpen'))
         self.page.evaluate(gesture, 140)
         self.debug('!window.__betaPlayerDebug().nowOpen')
         self.assertEqual(self.errors,[])
