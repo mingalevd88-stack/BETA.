@@ -201,6 +201,27 @@ class BetaQA(unittest.TestCase):
             fire('touchmove', 200+distance);
             fire('touchend', 200+distance);
         }"""
+        self.page.evaluate("""() => {
+            const body = document.querySelector('#nowbody');
+            const spacer = document.createElement('div');
+            spacer.style.height = '2000px';
+            body.appendChild(spacer);
+            body.scrollTop = 300;
+            if (body.scrollTop <= 0) throw new Error('QA requires scrollable content');
+            const fire = (type, y) => {
+                const touch = new Touch({identifier: 2, target: body, clientX: 120, clientY: y});
+                body.dispatchEvent(new TouchEvent(type, {bubbles:true, cancelable:true,
+                    touches:type==='touchend'?[]:[touch], changedTouches:[touch]}));
+            };
+            fire('touchstart', 200);
+            fire('touchmove', 360);
+            fire('touchend', 360);
+            if (document.querySelector('#sheet').classList.contains('swipe-settle'))
+                throw new Error('Dismissal started while content was scrolled');
+            spacer.remove();
+            body.scrollTop = 0;
+        }""")
+        self.assertTrue(self.page.evaluate('window.__betaPlayerDebug().nowOpen'))
         self.page.evaluate(gesture, 20)
         self.page.wait_for_function("!document.querySelector('#sheet').classList.contains('swipe-settle')")
         self.assertTrue(self.page.evaluate('window.__betaPlayerDebug().nowOpen'))
