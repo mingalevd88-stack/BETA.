@@ -261,6 +261,33 @@ class BetaQA(unittest.TestCase):
                 throw new Error('Cancelled gesture did not restore sheet');
         }""")
         self.assertTrue(self.page.evaluate('window.__betaPlayerDebug().nowOpen'))
+        # A continuous gesture may dismiss only after reaching the scroll boundary.
+        self.page.evaluate("""() => {
+            const body = document.querySelector('#nowbody');
+            const sheet = document.querySelector('#sheet');
+            const spacer = document.createElement('div');
+            spacer.style.height = '2000px';
+            body.appendChild(spacer);
+            body.scrollTop = 300;
+            if (body.scrollTop <= 0) throw new Error('Expected scrollable content');
+            const fire = (type, y) => {
+                const touch = new Touch({identifier: 5, target: body, clientX: 120, clientY: y});
+                body.dispatchEvent(new TouchEvent(type, {bubbles:true, cancelable:true,
+                    touches:type==='touchcancel'?[]:[touch], changedTouches:[touch]}));
+            };
+            fire('touchstart', 100);
+            fire('touchmove', 250);
+            if (sheet.classList.contains('dragging')) throw new Error('Drag began before boundary');
+            body.scrollTop = 0;
+            fire('touchmove', 270);
+            const offset = new DOMMatrix(getComputedStyle(sheet).transform).m42;
+            if (offset < 0 || offset > 25) throw new Error('Sheet jumped at scroll boundary');
+            fire('touchmove', 390);
+            if (!sheet.classList.contains('dragging')) throw new Error('Drag did not begin at boundary');
+            fire('touchcancel', 390);
+            spacer.remove();
+        }""")
+        self.assertTrue(self.page.evaluate('window.__betaPlayerDebug().nowOpen'))
         self.page.evaluate(gesture, 140)
         self.debug('!window.__betaPlayerDebug().nowOpen')
         # Reopening must not inherit the previous dismissal's inline styles.
