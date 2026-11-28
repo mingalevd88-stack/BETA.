@@ -245,6 +245,15 @@ class BetaQA(unittest.TestCase):
         self.assertTrue(self.page.evaluate('window.__betaPlayerDebug().nowOpen'))
         self.page.evaluate(gesture, 140)
         self.debug('!window.__betaPlayerDebug().nowOpen')
+        # Reopening must not inherit the previous dismissal's inline styles.
+        self.page.locator('#player .p-meta').click()
+        self.debug('window.__betaPlayerDebug().nowOpen')
+        expect(self.page.locator('#overlay')).to_have_attribute('aria-hidden','false')
+        self.assertTrue(self.page.evaluate("""() => {
+            const sheet = document.querySelector('#sheet');
+            return !sheet.style.transform && !sheet.style.opacity &&
+                !sheet.classList.contains('dragging') && !sheet.classList.contains('swipe-settle');
+        }"""))
         self.assertEqual(self.errors,[])
 
 if __name__=='__main__': unittest.main()
