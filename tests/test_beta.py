@@ -225,6 +225,24 @@ class BetaQA(unittest.TestCase):
         self.page.evaluate(gesture, 20)
         self.page.wait_for_function("!document.querySelector('#sheet').classList.contains('swipe-settle')")
         self.assertTrue(self.page.evaluate('window.__betaPlayerDebug().nowOpen'))
+        # Reversing a drag to its origin must restore the sheet before release.
+        self.page.evaluate("""() => {
+            const body = document.querySelector('#nowbody');
+            const sheet = document.querySelector('#sheet');
+            const fire = (type, y) => {
+                const touch = new Touch({identifier: 4, target: body, clientX: 120, clientY: y});
+                body.dispatchEvent(new TouchEvent(type, {bubbles:true, cancelable:true,
+                    touches:type==='touchend'?[]:[touch], changedTouches:[touch]}));
+            };
+            fire('touchstart', 200);
+            fire('touchmove', 340);
+            if (!sheet.classList.contains('dragging')) throw new Error('Expected active drag');
+            fire('touchmove', 200);
+            if (sheet.style.transform || sheet.style.opacity || sheet.classList.contains('dragging'))
+                throw new Error('Reversed gesture left sheet displaced');
+            fire('touchend', 200);
+        }""")
+        self.assertTrue(self.page.evaluate('window.__betaPlayerDebug().nowOpen'))
         # An interrupted touch must restore the sheet without dismissing it.
         self.page.evaluate("""() => {
             const body = document.querySelector('#nowbody');
