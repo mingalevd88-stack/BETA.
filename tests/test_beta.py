@@ -179,4 +179,33 @@ class BetaQA(unittest.TestCase):
         expect(self.page.locator('#identity-name-preview')).to_have_text('Моя Beta')
         self.assertEqual(self.errors,[])
 
+    def test_identity_pull_down_dismisses_player(self):
+        self.page.goto(self.base+'/app/identity.html')
+        self.debug("typeof window.__betaPlayerDebug==='function' && !!document.querySelector('#main [data-action]')")
+        self.page.locator('#fileinput').set_input_files({'name':'QA Local.wav','mimeType':'audio/wav','buffer':wav_bytes()})
+        self.debug('window.__betaPlayerDebug().imported >= 1')
+        self.nav('library')
+        self.page.locator('#main [data-action="play"]').filter(has_text='QA Local').first.click()
+        self.page.locator('#player .p-meta').click()
+        self.debug('window.__betaPlayerDebug().nowOpen')
+        # Synthetic touch events isolate gesture logic from native scrolling.
+        gesture = """distance => {
+            const body = document.querySelector('#nowbody');
+            body.scrollTop = 0;
+            const fire = (type, y) => {
+                const touch = new Touch({identifier: 1, target: body, clientX: 120, clientY: y});
+                body.dispatchEvent(new TouchEvent(type, {bubbles:true, cancelable:true,
+                    touches:type==='touchend'?[]:[touch], changedTouches:[touch]}));
+            };
+            fire('touchstart', 200);
+            fire('touchmove', 200+distance);
+            fire('touchend', 200+distance);
+        }"""
+        self.page.evaluate(gesture, 20)
+        self.page.wait_for_function("!document.querySelector('#sheet').classList.contains('swipe-settle')")
+        self.assertTrue(self.page.evaluate('window.__betaPlayerDebug().nowOpen'))
+        self.page.evaluate(gesture, 140)
+        self.debug('!window.__betaPlayerDebug().nowOpen')
+        self.assertEqual(self.errors,[])
+
 if __name__=='__main__': unittest.main()
