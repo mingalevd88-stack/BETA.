@@ -43,7 +43,7 @@ html .hero-orb-wrap{min-width:0}
 @media(min-width:900px){html .id-studio{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}}
 @media(max-width:660px){
 html,body{overflow-x:hidden}
-html #main{width:100%;max-width:100%;min-width:0;inset:0 0 0 0!important;padding:14px 16px calc(var(--id-nav) + 32px + var(--player) + env(safe-area-inset-bottom));scroll-padding-bottom:calc(var(--id-nav) + 24px + var(--player));overflow-y:auto;overflow-x:hidden}
+html #main{width:100%;max-width:100%;min-width:0;inset:0 0 calc(var(--id-nav) + 7px + var(--player) + env(safe-area-inset-bottom)) 0!important;padding:14px 16px 18px;scroll-padding-bottom:18px;overflow-y:auto;overflow-x:hidden}
 html #main>*{min-width:0;max-width:100%}
 html .setting-group .setting-row{padding-inline:14px;min-width:0;gap:10px}
 html .setting-group .setting-row:has(.id-choice-trigger){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42%);align-items:center}
@@ -60,3 +60,15 @@ html #id-choice-sheet{width:calc(100% - 12px);margin:auto 6px 0;border-radius:30
 }
 @media(prefers-reduced-motion:reduce){html #bottomnav .id-nav-light{transition:none!important}}
 html[data-id-motion=off] #bottomnav .id-nav-light{transition:none!important}
+
+/* Keep the controls separate from the scrolling surface, even with clear glass. */
+@media(max-width:660px){html #main{box-sizing:border-box}html #bottomnav .id-nav-light{transition-timing-function:cubic-bezier(.16,.88,.25,1)}html #bottomnav .id-nav-light::after{content:'';position:absolute;inset:auto 18% 0;height:2px;background:radial-gradient(ellipse,var(--sig-light),transparent 75%);box-shadow:0 0 6px rgba(var(--accent-rgb),.45)}}
+html .id-stage-orb{max-width:28%}
+html .id-studio-presets>*{flex:0 0 auto}
+html .id-tabs button.active{background:none!important;box-shadow:none!important}
+html .id-tab-indicator,html #bottomnav .id-nav-light{pointer-events:none}
+html .id-profile .id-name>div{min-width:0;overflow-wrap:anywhere}
+html .id-profile .id-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+html .id-profile .id-stats>div{min-width:0;overflow-wrap:anywhere}
+html .id-choice-trigger>span{min-width:0;overflow-wrap:anywhere}
+html .id-choice-trigger svg{flex:none}
