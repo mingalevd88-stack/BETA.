@@ -1240,7 +1240,7 @@ function renderWorld(){
    // A soft, ordered ripple: each new label already knows its destination.
    // After a mood change, outgoing tracks/artists disappear before newcomers bloom.
    const wave=incoming[owner]++;
-   const delay=(changingMood&&owner!==0?245:45)+wave*(owner===0?35:47);
+   const delay=(changingMood&&owner!==0?245:45)+wave*(owner===0?55:82);
    obj={el,item:it,key,owner,place:place(it),phase:'enter',born:now,delay,phaseTime:0};
    liveTags.set(key,obj);
   }else{
@@ -1378,15 +1378,15 @@ function worldFrame(dt){
    // The old trajectory launched every label from the exact core centre. On mood
    // changes those paths crossed existing labels and shoved them around.
    // Instead, emerge near the FINAL free spot in a soft staggered radial wave.
-   const progress=C((now-obj.born-obj.delay)/490,0,1);
+   const progress=C((now-obj.born-obj.delay)/760,0,1);
    const k=progress*progress*(3-2*progress);
    const radialX=baseX-c.x,radialY=baseY-c.y;
    const rad=Math.max(1,Math.hypot(radialX,radialY));
    const offset=Math.min(38,rad*.32);
    x=baseX-radialX/rad*offset*(1-k);
    y=baseY-radialY/rad*offset*(1-k);
-   scale=.72+.28*k;
-   alpha=S(progress*1.95);
+   scale=.82+.18*k;
+   alpha=k;
    blur=(1-k)*2.4;
    if(progress>=1){obj.phase='idle';obj.safeX=x;obj.safeY=y}
   }else if(obj.phase==='exit'){
@@ -1448,7 +1448,7 @@ function worldFrame(dt){
    Math.abs(v.x-u.x)<(v.w*v.scale+u.w*u.scale)*.5+3 &&
    Math.abs(v.y-u.y)<(v.h*v.scale+u.h*u.scale)*.5+3);
   const desired=conflicting?0:1;
-  v.obj.occlusion=(v.obj.occlusion??0)+(desired-(v.obj.occlusion??0))*Math.min(1,dt*13);
+  v.obj.occlusion=(v.obj.occlusion??1)+(desired-(v.obj.occlusion??1))*(1-Math.exp(-dt*8));
   v.alpha*=v.obj.occlusion;
   if(!conflicting)occupied.push(v);
  }
@@ -1458,7 +1458,7 @@ function worldFrame(dt){
   if(v.stable){obj.safeX=x;obj.safeY=y}
   // Keep the visual ripple, but don't force the browser to repaint every label
   // for subpixel motion or re-rasterize dynamic CSS filters over WebGL.
-  const px=Math.round(x),py=Math.round(y),sc=Math.round(scale*1000);
+  const px=Math.round(x*4)/4,py=Math.round(y*4)/4,sc=Math.round(scale*1000);
   if(obj.drawX!==px||obj.drawY!==py||obj.drawScale!==sc){
    obj.el.style.transform=`translate3d(${px}px,${py}px,0) translate(-50%,-50%) scale(${(sc/1000).toFixed(3)})`;
    obj.drawX=px;obj.drawY=py;obj.drawScale=sc;
@@ -1479,7 +1479,7 @@ cv.addEventListener('pointermove',e=>{if(!ptr.down)return;const [x,y]=local(e),n
 function up(e){if(!ptr.down)return;const target=ptr.target,drag=ptr.drag;ptr.down=false;ptr.vx=ptr.vy=0;ptr.target=-1;if(target>=0&&!drag){if(selected===target)burst(cores[target]);else select(target);}try{cv.releasePointerCapture(e.pointerId)}catch(_){}}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 resize();new ResizeObserver(resize).observe(root);updateHint();initWorld();
-function frame(now){if(!root.isConnected)return;requestAnimationFrame(frame);if(!prev){prev=now;render();return}const elapsed=now-prev;if(elapsed<20)return;prev=now;const dt=Math.min(elapsed/1000,.06),steps=Math.ceil(dt/.009);for(let i=0;i<steps;i++)integrate(dt/steps);render();worldFrame(dt);fpsFrames++;fpsSpan+=elapsed;if(fpsSpan>4400){const fps=fpsFrames*1000/fpsSpan;if(fps<23&&quality>.67){quality*=.89;resize();}else if(fps>39&&quality<.99){quality=Math.min(1,quality*1.06);resize();}fpsFrames=fpsSpan=0;}}requestAnimationFrame(frame);
+function frame(now){if(!root.isConnected)return;requestAnimationFrame(frame);if(!prev){prev=now;render();return}const elapsed=now-prev;if(elapsed<15)return;prev=now;const dt=Math.min(elapsed/1000,.06),steps=Math.ceil(dt/.009);for(let i=0;i<steps;i++)integrate(dt/steps);render();worldFrame(dt);fpsFrames++;fpsSpan+=elapsed;if(fpsSpan>4400){const fps=fpsFrames*1000/fpsSpan;if(fps<23&&quality>.67){quality*=.89;resize();}else if(fps>39&&quality<.99){quality=Math.min(1,quality*1.06);resize();}fpsFrames=fpsSpan=0;}}requestAnimationFrame(frame);
 }catch(e){console.error(e);error.style.display='grid';error.textContent='Ошибка запуска жидкого металла: '+e.message;}
 })();
 </script></body></html>
