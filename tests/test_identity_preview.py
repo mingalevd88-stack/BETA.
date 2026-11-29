@@ -120,7 +120,7 @@ class IdentityPreviewQA(unittest.TestCase):
         expect(slider).to_have_value('118')
         p.wait_for_function("document.documentElement.style.getPropertyValue('--id-font')==='1.18'")
 
-    def test_stage_draft_is_local_and_cancelled(self):
+    def test_live_app_draft_and_cancelled(self):
         p=self.page
         p.locator('[data-action="id-studio-category"][data-category="type"]').click()
         slider=p.locator('[data-id-setting="idScale"]')
@@ -136,8 +136,26 @@ class IdentityPreviewQA(unittest.TestCase):
         p.mouse.move(box['x']+box['width']*.8,y,steps=8)
         p.wait_for_function("document.querySelector('.id-stage').style.getPropertyValue('--id-font')==='1.18'")
         expect(slider).to_have_value(initial)
-        self.assertEqual(root,p.evaluate("document.documentElement.style.getPropertyValue('--id-font')"))
+        p.wait_for_function("document.documentElement.style.getPropertyValue('--id-font')==='1.18'")
         shell.evaluate("(el) => el.dispatchEvent(new PointerEvent('pointercancel',{pointerId:1,bubbles:true}))")
         p.mouse.up()
         expect(slider).to_have_value(initial)
         p.wait_for_function("!document.querySelector('.id-stage').style.getPropertyValue('--id-font')")
+        self.assertEqual(root,p.evaluate("document.documentElement.style.getPropertyValue('--id-font')"))
+
+    def test_discover_and_layout_preferences(self):
+        p=self.page
+        p.locator('[data-action="id-studio-category"][data-category="material"]').click()
+        p.locator('[data-action="ux-choice"][data-kind="layout"][data-value="list"]').click()
+        expect(p.locator('html')).to_have_attribute('data-ux-layout','list')
+        p.locator('[data-action="ux-choice"][data-kind="orb"][data-value="nebula"]').click()
+        expect(p.locator('html')).to_have_attribute('data-ux-orb','nebula')
+        p.locator('[data-action="nav"][data-view="home"]:visible').first.click()
+        expect(p.locator('#bottomnav .id-nav-light')).to_be_visible()
+        p.get_by_role('button',name='Смотреть больше').click()
+        expect(p.locator('[data-ux-filter="genre"]')).to_be_visible()
+        expect(p.locator('[data-ux-filter="mood"]')).to_be_visible()
+        self.assertEqual(p.evaluate("window.__betaPlayerDebug().view"),'discover')
+        p.reload()
+        expect(p.locator('html')).to_have_attribute('data-ux-layout','list')
+        expect(p.locator('html')).to_have_attribute('data-ux-orb','nebula')
