@@ -5,18 +5,18 @@
 #player-frame,#liquid-frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:#030405}
 #liquid-frame[hidden],#player-frame[hidden],#back[hidden]{display:none!important}
 #back{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:12px;z-index:20;display:flex;align-items:center;gap:8px;min-height:39px;border:1px solid #6b81968c;border-radius:999px;background:#111923ea;box-shadow:0 10px 24px #000a,inset 0 1px 0 #ffffff17;color:#edf3f7;padding:8px 14px;backdrop-filter:blur(20px);font:600 12px system-ui;cursor:pointer}
-#back span{font-size:23px;line-height:14px;margin-top:-3px}
+#back{min-height:44px;width:44px;padding:0;justify-content:center;gap:0;left:10px;top:calc(8px + env(safe-area-inset-top,0px));font-size:0;background:linear-gradient(145deg,#34485aeb,#111a26f5);border:1px solid #b5cbe285;box-shadow:inset 0 1px 3px #dcefff55,0 6px 20px #0005}#back span{font-size:29px;line-height:1;margin:0}#liquid-frame{z-index:5;opacity:0;transition:opacity .28s ease}#liquid-frame.ready{opacity:1}#loading-world{position:fixed;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,#293e5066,#050a12b3);color:#e7f2ff;font-size:13px;letter-spacing:.13em;text-align:center}#loading-world[hidden]{display:none}#loading-world span{padding:18px 24px;border-radius:24px;border:1px solid #aec5df55;background:#101b28d9;box-shadow:inset 0 1px 3px #e6f4ff4a} @media(prefers-reduced-motion:reduce){#liquid-frame{transition:none}}
 </style></head>
 <body>
 <iframe id="player-frame" src="../docs/index.html" title="BETA · плеер, профиль и персонализация" allow="autoplay; fullscreen"></iframe>
 <iframe id="liquid-frame" title="BETA · три 3D-ядра Liquid" hidden allow="autoplay; fullscreen"></iframe>
-<button id="back" type="button" hidden aria-label="Вернуться на главный экран"><span aria-hidden="true">‹</span> На главную</button>
+<div id="loading-world" hidden role="status"><span>Открываем Liquid…</span></div><button id="back" type="button" hidden aria-label="Вернуться на главный экран"><span aria-hidden="true">‹</span> На главную</button>
 <script>
 (function(){
  'use strict';
- const player=document.getElementById('player-frame'),liquid=document.getElementById('liquid-frame'),back=document.getElementById('back');
- function showLiquid(){player.hidden=true;liquid.hidden=false;back.hidden=false;if(!liquid.getAttribute('src'))liquid.src='liquid.html';}
- function showPlayer(){liquid.hidden=true;liquid.removeAttribute('src');back.hidden=true;player.hidden=false;
+ const player=document.getElementById('player-frame'),liquid=document.getElementById('liquid-frame'),back=document.getElementById('back'),loading=document.getElementById('loading-world');let wait=0,opening=false;
+ function showLiquid(){if(opening||!liquid.hidden)return;opening=true;back.hidden=false;loading.hidden=false;loading.firstElementChild.textContent='Открываем Liquid…';liquid.classList.remove('ready');liquid.hidden=false;liquid.src='liquid.html';const started=performance.now();function check(){if(!opening)return;let ready=false;try{ready=!!liquid.contentWindow?.__betaV40}catch{}if(ready){opening=false;loading.hidden=true;liquid.classList.add('ready');player.hidden=true;return}if(performance.now()-started>12000){opening=false;loading.firstElementChild.textContent='Liquid не загрузился. Вернись на главную и попробуй снова.';return}wait=setTimeout(check,40)}wait=setTimeout(check,40);}
+ function showPlayer(){opening=false;clearTimeout(wait);player.hidden=false;liquid.hidden=true;liquid.classList.remove('ready');liquid.removeAttribute('src');back.hidden=true;loading.hidden=true;
   try{const doc=player.contentDocument;const home=doc.querySelector('#bottomnav [data-action="nav"][data-view="home"]')||doc.querySelector('.nav [data-action="nav"][data-view="home"]');if(home)home.click();}catch(e){console.warn('BETA navigation',e)}
  }
  back.addEventListener('click',showPlayer);
