@@ -214,3 +214,18 @@ class IdentityPreviewQA(unittest.TestCase):
         p.locator('#id-choice-sheet').get_by_role('button',name='Ностальгия').click()
         expect(p.locator('#id-choice-sheet')).not_to_be_visible()
         expect(p.get_by_role('button',name='Настроение: Ностальгия')).to_be_visible()
+
+
+    def test_signature_compact_slider_geometry(self):
+        p=self.page
+        p.locator('[data-action="id-studio-category"][data-category="type"]').click()
+        shell=p.locator('[data-id-setting="idScale"]').locator('..')
+        for width in (320,360,393,430):
+            p.set_viewport_size({'width':width,'height':852})
+            shell.scroll_into_view_if_needed()
+            self.assertEqual(shell.bounding_box()['height'],44)
+            self.assertEqual(shell.locator('.id-rail').bounding_box()['height'],4)
+            knob=shell.locator('.id-knob').bounding_box()
+            self.assertEqual(knob['width'],20)
+            self.assertEqual(knob['height'],20)
+            self.assertEqual(shell.evaluate("el=>getComputedStyle(el).touchAction"),'pan-y')
