@@ -5,7 +5,7 @@ import re
 import unittest
 from playwright.sync_api import sync_playwright
 
-PATTERN = re.compile(r'\.theme-card\[data-theme-id="(\w+)"\]\{--theme-thumb:url\("(data:image/webp;base64,[A-Za-z0-9+/=]+)"\);\}')
+PATTERN = re.compile(r'\.theme-card\[data-theme-id="(\w+)"\]\{--theme-thumb:url\("(data:image/(?:webp;base64|svg\\+xml),[^"]+)"\);\}')
 
 class ThemeSourceImageQA(unittest.TestCase):
     def test_decode_and_measure_theme_source_edges(self):
@@ -55,6 +55,11 @@ class ThemeSourceImageQA(unittest.TestCase):
                     self.assertGreater(result["width"], 0)
                     self.assertGreater(result["height"], 0)
                     self.assertEqual(result["crop"], [0, 0, 0, 0], f"{name}: source must not retain a dark border")
+                    if name == "clear":
+                        self.assertTrue(uri.startswith("data:image/svg+xml,"))
+                        self.assertEqual((result["width"], result["height"]), (480, 400))
+                        for edge in result["edges"].values():
+                            self.assertGreater(edge["mean"], 100)
                     candidate=result.pop("candidate")
                     print("BETA_THEME_EDGE "+name+" "+json.dumps(result, separators=(",",":")), flush=True)
                     if candidate:
