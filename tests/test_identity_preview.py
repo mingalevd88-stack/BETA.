@@ -240,3 +240,15 @@ class IdentityPreviewQA(unittest.TestCase):
         p.locator('#id-choice-sheet').get_by_role('button',name='Ностальгия').click()
         expect(p.locator('#id-choice-sheet')).not_to_be_visible()
         expect(p.get_by_role('button',name='Настроение: Ностальгия')).to_be_visible()
+
+    def test_slider_thumb_tap_preserves_value(self):
+        p=self.page
+        p.locator('[data-action="id-studio-category"][data-category="motion"]').click()
+        slider=p.locator('[data-id-setting="idDuration"]')
+        shell=slider.locator('..')
+        shell.scroll_into_view_if_needed()
+        knob=shell.locator('.id-knob')
+        initial=slider.input_value()
+        box=knob.bounding_box()
+        p.mouse.click(box['x']+box['width']-2,box['y']+box['height']/2)
+        expect(slider).to_have_value(initial)
