@@ -857,6 +857,40 @@ $('#lrcinput').addEventListener('change',async e=>{const f=e.target.files?.[0],t
 $('#dialogroot').addEventListener('submit',e=>{e.preventDefault();const root=$('#dialogroot');const v=$('#dialogInput')?.value?.trim();if(v&&typeof root._callback==='function'){const cb=root._callback;closeDialog();cb(v)}});
 $('#dialogroot').addEventListener('click',e=>{if(e.target===$('#dialogroot'))closeDialog()});
 document.addEventListener('keydown',e=>{const t=e.target;if(idDialog.open)return;const editing=t instanceof HTMLInputElement||t instanceof HTMLTextAreaElement||t instanceof HTMLSelectElement;if(e.key==='Escape'){closeNow();closeMenu();closeDialog();return}if(editing)return;if(e.code==='Space'&&!t.closest('button,a,[role=button]')){e.preventDefault();togglePlay()}if(e.key==='ArrowRight'&&e.altKey){e.preventDefault();nextTrack(true)}if(e.key==='ArrowLeft'&&e.altKey){e.preventDefault();prevTrack()}if(e.key==='Enter'){const target=document.activeElement;if(target?.dataset.action&&!target.matches('button,a,input,select,textarea')){e.preventDefault();target.click()}}});
+// Profile tabs: horizontal touch gestures, without intercepting vertical scrolling or controls.
+{
+ const main=$('#main'), tabs=['profile','personal','import'];
+ let gesture=null, suppressClickUntil=0;
+ const excluded='input,textarea,select,button,a,label,[contenteditable],[role="slider"],.id-slider,.id-tabs,.id-control,.id-stage';
+ main.addEventListener('touchstart',e=>{
+  gesture=null;
+  if(state.view!=='settings'||e.touches.length!==1||e.target.closest(excluded))return;
+  const t=e.touches[0];if(t.clientX<20||t.clientX>innerWidth-20)return;
+  gesture={id:t.identifier,x:t.clientX,y:t.clientY,tab:profileTab,axis:null};
+ },{passive:true});
+ main.addEventListener('touchmove',e=>{
+  if(!gesture)return;
+  if(e.touches.length!==1){gesture=null;return}
+  const t=e.touches[0],dx=t.clientX-gesture.x,dy=t.clientY-gesture.y;
+  if(!gesture.axis&&Math.max(Math.abs(dx),Math.abs(dy))>12){
+   if(Math.abs(dx)>Math.abs(dy)*1.5)gesture.axis='x';
+   else if(Math.abs(dy)>Math.abs(dx))gesture=null;
+  }
+  if(gesture?.axis==='x'&&e.cancelable)e.preventDefault();
+ },{passive:false});
+ main.addEventListener('touchcancel',()=>{gesture=null},{passive:true});
+ main.addEventListener('touchend',e=>{
+  const g=gesture;gesture=null;
+  if(!g||g.axis!=='x'||state.view!=='settings'||profileTab!==g.tab||e.touches.length)return;
+  const t=Array.from(e.changedTouches).find(t=>t.identifier===g.id);if(!t)return;
+  const dx=t.clientX-g.x,dy=t.clientY-g.y;
+  if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.5)return;
+  const next=tabs[tabs.indexOf(g.tab)+(dx<0?1:-1)];
+  suppressClickUntil=performance.now()+350;
+  if(next){profileTab=next;renderPage()}
+ },{passive:true});
+ main.addEventListener('click',e=>{if(performance.now()<suppressClickUntil&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation()}},true);
+}
 window.addEventListener('beforeunload',killObject);
 uxApply();applySettings();(async()=>{await hydrateFiles();renderAll();loadDiscover();})();
 window.__betaPlayerDebug=()=>({view:state.view,playing:state.playing,current:state.current?.title||null,queue:state.queue.length,liked:state.liked.size,imported:localFiles.size,nowOpen:state.nowOpen,flow:state.flow,ready:true});
