@@ -181,6 +181,18 @@ class IdentityPreviewQA(unittest.TestCase):
         p.wait_for_function("""()=>{let n=document.querySelector('#bottomnav').getBoundingClientRect(),a=document.querySelector('#bottomnav .id-nav-light').getBoundingClientRect();return a.left>=n.left && a.right<=n.right+1 && Math.abs(a.right-n.right)<15}""")
         self.assertTrue(p.locator('#main').evaluate("el=>el.getBoundingClientRect().bottom<=document.querySelector('#bottomnav').getBoundingClientRect().top+1"))
 
+    def test_signature_navigation_labels_at_extreme_sizes(self):
+        p=self.page
+        p.locator('[data-action="id-studio-category"][data-category="type"]').click()
+        p.locator('[data-id-setting="idScale"]').evaluate("(el)=>{el.value=125;el.dispatchEvent(new Event('input',{bubbles:true}))}")
+        p.locator('[data-action="id-studio-category"][data-category="nav"]').click()
+        for key,value in [('idNav',54),('idIcon',28)]:
+            p.locator(f'[data-id-setting="{key}"]').evaluate("(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}",value)
+        for width in (320,360,393,430):
+            p.set_viewport_size({'width':width,'height':852})
+            self.assertTrue(p.locator('#bottomnav').evaluate("""nav=>[...nav.querySelectorAll('button span')].filter(s=>getComputedStyle(s).display!=='none').every(s=>{const r=s.getBoundingClientRect(),b=s.parentElement.getBoundingClientRect();return getComputedStyle(s).textOverflow!=='ellipsis' && s.scrollWidth<=s.clientWidth+1 && r.top>=b.top-1 && r.bottom<=b.bottom+1})"""))
+            self.assertTrue(p.locator('#main').evaluate("el=>el.getBoundingClientRect().bottom<=document.querySelector('#bottomnav').getBoundingClientRect().top+1"))
+
     def test_signature_filter_sheet_and_orb(self):
         p=self.page
         p.locator('[data-action="id-studio-category"][data-category="material"]').click()
