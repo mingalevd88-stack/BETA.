@@ -229,3 +229,22 @@ class IdentityPreviewQA(unittest.TestCase):
             self.assertEqual(knob['width'],20)
             self.assertEqual(knob['height'],20)
             self.assertEqual(shell.evaluate("el=>getComputedStyle(el).touchAction"),'pan-y')
+
+
+    def test_signature_vertical_slider_gesture_does_not_change_value(self):
+        p=self.page
+        p.locator('[data-action="id-studio-category"][data-category="type"]').click()
+        slider=p.locator('[data-id-setting="idScale"]')
+        shell=slider.locator('..')
+        shell.scroll_into_view_if_needed()
+        box=shell.locator('.id-rail').bounding_box()
+        initial=slider.input_value()
+        root=p.evaluate("document.documentElement.style.getPropertyValue('--id-font')")
+        x=box['x']+box['width']*.5
+        y=box['y']+box['height']/2
+        p.mouse.move(x,y)
+        p.mouse.down()
+        p.mouse.move(x+1,y+24)
+        p.mouse.up()
+        expect(slider).to_have_value(initial)
+        self.assertEqual(root,p.evaluate("document.documentElement.style.getPropertyValue('--id-font')"))
