@@ -54,6 +54,9 @@ class ThemeSourceImageQA(unittest.TestCase):
                     }""", uri)
                     self.assertGreater(result["width"], 0)
                     self.assertGreater(result["height"], 0)
+                    if name == "clear":
+                        self.assertEqual(result["crop"], [0, 0, 0, 0], "Clear source must not retain a dark border")
+                        self.assertLess(result["edges"]["right"]["dark"], .97)
                     candidate=result.pop("candidate")
                     print("BETA_THEME_EDGE "+name+" "+json.dumps(result, separators=(",",":")), flush=True)
                     if candidate:
