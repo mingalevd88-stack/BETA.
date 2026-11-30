@@ -56,8 +56,8 @@ class ThemeSourceImageQA(unittest.TestCase):
                     self.assertGreater(result["height"], 0)
                     self.assertEqual(result["crop"], [0, 0, 0, 0], f"{name}: source must not retain a dark border")
                     if name == "clear":
-                        self.assertTrue(uri.startswith("data:image/svg+xml,"))
-                        self.assertEqual((result["width"], result["height"]), (480, 400))
+                        self.assertTrue(uri.startswith("data:image/webp;base64,"))
+                        self.assertEqual((result["width"], result["height"]), (144, 120))
                         for edge in result["edges"].values():
                             self.assertGreater(edge["mean"], 100)
                     candidate=result.pop("candidate")
