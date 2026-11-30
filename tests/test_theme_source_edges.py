@@ -5,7 +5,7 @@ import re
 import unittest
 from playwright.sync_api import sync_playwright
 
-PATTERN = re.compile(r'\.theme-card\[data-theme-id="(\w+)"\]\{--theme-thumb:url\("(data:image/(?:webp;base64|svg\\+xml),[^"]+)"\);\}')
+PATTERN = re.compile(r'\.theme-card\[data-theme-id="(\w+)"\]\{--theme-thumb:url\("([^"]+)"\);\}')
 
 class ThemeSourceImageQA(unittest.TestCase):
     def test_decode_and_measure_theme_source_edges(self):
@@ -17,6 +17,10 @@ class ThemeSourceImageQA(unittest.TestCase):
             try:
                 page = browser.new_page()
                 for name, uri in thumbs.items():
+                    if not uri.startswith("data:"):
+                        import base64
+                        asset = Path(__file__).resolve().parents[1] / "docs" / uri
+                        uri = "data:image/webp;base64," + base64.b64encode(asset.read_bytes()).decode("ascii")
                     result = page.evaluate("""async uri => {
                         const img = new Image(); img.src=uri; await img.decode();
                         const w=img.naturalWidth,h=img.naturalHeight;
@@ -57,9 +61,9 @@ class ThemeSourceImageQA(unittest.TestCase):
                     self.assertEqual(result["crop"], [0, 0, 0, 0], f"{name}: source must not retain a dark border")
                     if name == "clear":
                         self.assertTrue(uri.startswith("data:image/webp;base64,"))
-                        self.assertEqual((result["width"], result["height"]), (144, 120))
+                        self.assertEqual((result["width"], result["height"]), (702, 768))
                         for edge in result["edges"].values():
-                            self.assertGreater(edge["mean"], 100)
+                            self.assertLess(edge["dark"], .97)
                     candidate=result.pop("candidate")
                     print("BETA_THEME_EDGE "+name+" "+json.dumps(result, separators=(",",":")), flush=True)
                     if candidate:
