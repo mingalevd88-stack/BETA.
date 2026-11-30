@@ -86,6 +86,8 @@ html #player{bottom:calc(var(--sig-nav-height) + 9px + env(safe-area-inset-botto
 
 /* Signature Fix Pack 02: compact slider visuals, preserve the full touch target. */
 html .setting-group .id-slider{height:44px;touch-action:pan-y}
-html .id-slider .id-rail{left:10px;right:10px;top:20px;height:4px}
-html .id-slider .id-knob{width:20px;height:20px;margin-left:3px;margin-top:3px}
+html .id-slider .id-rail{left:9px;right:9px;top:50%;height:3px;transform:translateY(-50%)}
+html .id-slider .id-knob{width:17px;height:17px;margin:0;transform:translate3d(-50%,-50%,0);transition:none}
+html .id-slider .id-fill{transition:none}
+html .id-slider.dragging .id-knob,html .id-slider.dragging .id-fill{will-change:transform}
 html .id-slider.dragging .id-knob{box-shadow:0 0 0 3px #b5c8dc20,0 2px 6px #0009,inset 0 1px 2px #fff8}

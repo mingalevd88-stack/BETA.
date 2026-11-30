@@ -588,37 +588,40 @@ function idQueueApply(full=false){idFullApply=idFullApply||full;if(idFrame)retur
 function idSetRangeFill(input){const min=Number(input.min||0),max=Number(input.max||100),v=Number(input.value);input.style.setProperty('--id-fill',(max>min?Math.max(0,Math.min(100,(v-min)/(max-min)*100)):0)+'%')}
 
 function idStageDraft(input,value){
- const keyLive=input.dataset.idSetting||input.dataset.setting;
- if(keyLive&&typeof settings[keyLive]==='number'){
- const v=value===null?settings[keyLive]:Number(value),style=document.documentElement.style;
- const props={idScale:['--id-font',v/100],idRadius:['--id-radius',v+'px'],idNav:['--id-nav',v+'px'],idIcon:['--id-icon',v+'px'],idSearch:['--id-search',v+'px'],idDuration:['--id-ms',v+'ms'],idGlass:['--id-glass',v/100],glow:['--glow',v/100],wallDark:['--wall-dark',v/100],sidebar:['--desktop-side',v+'px']};
- if(props[keyLive])style.setProperty(...props[keyLive]);
- if(keyLive==='idGlass'){style.setProperty('--id-glass-soft-alpha',Math.max(.4,v/100-.15));style.setProperty('--id-glass-deep-alpha',Math.min(1,v/100+.10))}
- }
- const stage=document.querySelector('.id-stage');if(!stage)return;
- const key=input.dataset.idSetting;
+ const key=input.dataset.idSetting||input.dataset.setting;
+ const v=value===null?settings[key]:Number(value), root=document.documentElement.style;
  const vars={idScale:'--id-font',idRadius:'--id-radius',idSearch:'--id-search',idNav:'--id-nav',idIcon:'--id-icon'};
- const prop=vars[key];if(!prop)return;
- if(value===null)stage.style.removeProperty(prop);
- else stage.style.setProperty(prop,key==='idScale'?String(value/100):value+'px');
+ const prop=vars[key];
+ const formatted=key==='idScale'?String(v/100):v+'px';
+ // Update only the affected visual property, not the whole player/audio/theme on every frame.
+ if(prop)root.setProperty(prop,formatted);
+ else if(key==='idDuration')root.setProperty('--id-ms',v+'ms');
+ else if(key==='idGlass'){root.setProperty('--id-glass',v/100);root.setProperty('--id-glass-soft-alpha',Math.max(.4,v/100-.15));root.setProperty('--id-glass-deep-alpha',Math.min(1,v/100+.10))}
+ else if(key==='glow')root.setProperty('--glow',String(v/100));
+ else if(key==='wallDark')root.setProperty('--wall-dark',String((v??58)/100));
+ else if(key==='sidebar')root.setProperty('--desktop-side',v+'px');
+ else if(typeof settings[key]==='number'){const original=settings[key];settings[key]=v;applySettings();settings[key]=original}
+ const stage=document.querySelector('.id-stage');
+ if(stage&&prop){if(value===null)stage.style.removeProperty(prop);else stage.style.setProperty(prop,formatted)}
 }
 function idBindSlider(input){
  const shell=document.createElement('div');shell.className='id-slider';const rail=document.createElement('div');rail.className='id-rail';rail.setAttribute('aria-hidden','true');rail.innerHTML='<span class="id-fill"></span><span class="id-knob"></span>';
  input.before(shell);shell.append(input,rail);
  const min=Number(input.min||0),max=Number(input.max||100),step=Number(input.step)||1;
- let pointer=null,rect=null,fraction=0,pending=0,frame=0,startX=0,startY=0,dragging=false;
+ let pointer=null,pending=0,frame=0,startX=0,startY=0,lastX=0,dragging=false,lastDraft=null,grab=0,dragRect=null,draftTimer=0;
  const fill=rail.firstElementChild,knob=rail.lastElementChild;
- function paint(f,width){knob.style.left='0';fill.style.transform='scaleX('+f+')';knob.style.transform='translate3d('+(f*width-13)+'px,-13px,0)'}
+ const clamp=f=>Math.max(0,Math.min(1,f));
+ const currentFraction=()=>clamp((Number(input.value)-min)/(max-min||1));
+ function paint(f){fill.style.transform='scaleX('+f+')';knob.style.left=(f*100)+'%';knob.style.transform='translate3d(-50%,-50%,0)'}
  function showValue(v){const out=input.parentElement.parentElement.querySelector('output');if(out){const k=input.dataset.idSetting||input.dataset.setting;out.textContent=v+({idScale:'%',idGlass:'%',idDuration:' мс',glow:'%',wallDark:'%'}[k]||' px')}}
- function sync(){const f=Math.max(0,Math.min(1,(Number(input.value)-min)/(max-min||1)));fill.style.transform='scaleX('+f+')';knob.style.left=(f*100)+'%';knob.style.transform='translate3d(-13px,-13px,0)'}
- function update(e){if(!rect||rect.width<=0)return;fraction=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));pending=Math.max(min,Math.min(max,min+Math.round((max-min)*fraction/step)*step));if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(rect){paint(fraction,rect.width);showValue(pending);idStageDraft(input,pending)}})}
- shell.addEventListener('pointerdown',e=>{if(pointer!==null||!e.isPrimary||e.button!==0||input.disabled)return;pointer=e.pointerId;rect=rail.getBoundingClientRect();pending=Number(input.value);startX=e.clientX;startY=e.clientY;dragging=false;shell.setPointerCapture(pointer)});
- shell.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;if(!dragging){const dx=Math.abs(e.clientX-startX),dy=Math.abs(e.clientY-startY);if(dy>8&&dy>dx){finish(e,false);return}if(dx<5)return;dragging=true;shell.classList.add('dragging')}update(e)});
- function finish(e,commit){if(e.pointerId!==pointer)return;if(commit&&!dragging){const dx=Math.abs(e.clientX-startX),dy=Math.abs(e.clientY-startY);if(dy>8&&dy>dx)commit=false}if(commit)update(e);if(frame){cancelAnimationFrame(frame);frame=0}const v=pending;pointer=null;rect=null;dragging=false;shell.classList.remove('dragging');if(commit){input.value=String(v);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}))}idStageDraft(input,null);sync();showValue(input.value);if(shell.hasPointerCapture(e.pointerId))shell.releasePointerCapture(e.pointerId)}
+ function sync(){paint(currentFraction())}
+ function sample(x){const rect=dragRect||rail.getBoundingClientRect();const f=rect.width>0?clamp((x-grab-rect.left)/rect.width):currentFraction();pending=Math.max(min,Math.min(max,min+Math.round((max-min)*f/step)*step));return f}
+ function update(e){lastX=e.clientX;clearTimeout(draftTimer);draftTimer=setTimeout(()=>{if(pointer!==null&&dragging)idStageDraft(input,pending)},120);if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(pointer===null)return;const f=sample(lastX);paint(f);if(pending!==lastDraft){lastDraft=pending;showValue(pending)}})}
+ shell.addEventListener('pointerdown',e=>{if(pointer!==null||!e.isPrimary||e.button!==0||input.disabled)return;pointer=e.pointerId;const rect=dragRect=rail.getBoundingClientRect();pending=Number(input.value);lastDraft=pending;startX=lastX=e.clientX;startY=e.clientY;dragging=false;const center=rect.left+currentFraction()*rect.width;grab=Math.abs(e.clientX-center)<=knob.getBoundingClientRect().width/2?e.clientX-center:0;shell.setPointerCapture(pointer)});
+ shell.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;if(!dragging){const dx=Math.abs(e.clientX-startX),dy=Math.abs(e.clientY-startY);if(dy>8&&dy>dx){finish(e,false);return}if(dx<3||dx<dy)return;dragging=true;shell.classList.add('dragging')}update(e)});
+ function finish(e,commit){if(e.pointerId!==pointer)return;clearTimeout(draftTimer);draftTimer=0;if(commit&&!dragging){const dx=Math.abs(e.clientX-startX),dy=Math.abs(e.clientY-startY);if(dy>8&&dy>dx)commit=false;grab=0}if(commit)sample(e.clientX);if(frame){cancelAnimationFrame(frame);frame=0}const v=pending;pointer=null;dragRect=null;dragging=false;lastDraft=null;grab=0;shell.classList.remove('dragging');if(commit){input.value=String(v);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}))}idStageDraft(input,null);sync();showValue(input.value);if(shell.hasPointerCapture(e.pointerId))shell.releasePointerCapture(e.pointerId)}
  shell.addEventListener('pointerup',e=>finish(e,true));shell.addEventListener('pointercancel',e=>finish(e,false));shell.addEventListener('lostpointercapture',e=>finish(e,false));
  input.addEventListener('input',sync);input.addEventListener('change',sync);
- // Percentage-based positioning survives responsive layout changes without observing every slider.
- knob.style.left='0';
  shell.addEventListener('keydown',()=>requestAnimationFrame(sync));
  requestAnimationFrame(sync);return sync;
 }
