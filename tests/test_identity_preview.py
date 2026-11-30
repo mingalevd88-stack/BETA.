@@ -272,4 +272,4 @@ class IdentityPreviewQA(unittest.TestCase):
         p.mouse.move(x+1,y+24)
         p.mouse.up()
         expect(slider).to_have_value(initial)
-      self.assertEqual(root,p.evaluate("document.documentElement.style.getPropertyValue('--id-font')"))
+        self.assertEqual(root,p.evaluate("document.documentElement.style.getPropertyValue('--id-font')"))
