@@ -181,6 +181,19 @@ class IdentityPreviewQA(unittest.TestCase):
         p.wait_for_function("""()=>{let n=document.querySelector('#bottomnav').getBoundingClientRect(),a=document.querySelector('#bottomnav .id-nav-light').getBoundingClientRect();return a.left>=n.left && a.right<=n.right+1 && Math.abs(a.right-n.right)<15}""")
         self.assertTrue(p.locator('#main').evaluate("el=>el.getBoundingClientRect().bottom<=document.querySelector('#bottomnav').getBoundingClientRect().top+1"))
 
+    def test_signature_navigation_labels_at_accessibility_limits(self):
+        p=self.page
+        p.locator('[data-action="id-studio-category"][data-category="type"]').click()
+        p.locator('[data-id-setting="idScale"]').evaluate("(el)=>{el.value=125;el.dispatchEvent(new Event('input',{bubbles:true}))}")
+        p.locator('[data-action="id-studio-category"][data-category="nav"]').click()
+        for key,value in (('idNav',54),('idIcon',28)):
+            p.locator('[data-id-setting="'+key+'"]').evaluate("(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}",value)
+        p.wait_for_function("""()=>{let s=document.documentElement.style;return s.getPropertyValue('--id-font')==='1.25'&&s.getPropertyValue('--id-icon')==='28px'&&s.getPropertyValue('--id-nav')==='54px'}""")
+        for width in (320,360,393,430):
+            p.set_viewport_size({'width':width,'height':852})
+            self.assertTrue(p.locator('#bottomnav').evaluate("""nav=>{let n=nav.getBoundingClientRect();return [...nav.querySelectorAll('button')].every(b=>{let label=b.querySelector('span'),r=label.getBoundingClientRect(),br=b.getBoundingClientRect(),svg=b.querySelector('svg').getBoundingClientRect();return r.width>0&&r.height>0&&label.scrollWidth<=label.clientWidth+1&&label.scrollHeight<=label.clientHeight+1&&r.top>=svg.bottom-1&&r.bottom<=br.bottom+1&&r.left>=br.left-1&&r.right<=br.right+1&&br.bottom<=n.bottom+1&&getComputedStyle(label).textOverflow!=='ellipsis'})}"""))
+            self.assertTrue(p.locator('#main').evaluate("el=>el.getBoundingClientRect().bottom<=document.querySelector('#bottomnav').getBoundingClientRect().top+1"))
+
     def test_signature_filter_sheet_and_orb(self):
         p=self.page
         p.locator('[data-action="id-studio-category"][data-category="material"]').click()
