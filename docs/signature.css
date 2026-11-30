@@ -55,7 +55,7 @@ html[data-id-nav-glass=on] #bottomnav{background:var(--sig-glass);border:1px sol
 html #bottomnav .id-nav-light{position:absolute;inset:4px auto 4px 8px;width:calc((100% - 16px)/4);border-radius:999px;transform:translateX(calc(var(--id-nav-index,0)*100%));transition:transform var(--id-ms) cubic-bezier(.2,.8,.2,1);scale:none!important;background:var(--sig-active);border:1px solid var(--sig-light);box-shadow:inset 0 1px 4px #e2f1ff75,inset 0 -2px 6px #9ccbff55}
 html #bottomnav button{min-width:0;width:100%;min-height:0;max-height:100%;padding:3px;z-index:1;align-self:stretch}
 html #bottomnav button:active{transform:scale(.94)}
-html #bottomnav button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+html #bottomnav button span{white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;max-width:100%;font-size:calc(9px * var(--id-font));line-height:1.2;text-align:center;flex:none}
 html #id-choice-sheet{width:calc(100% - 12px);margin:auto 6px 0;border-radius:30px 30px 0 0;max-height:82dvh}
 }
 @media(prefers-reduced-motion:reduce){html #bottomnav .id-nav-light{transition:none!important}}
@@ -72,3 +72,14 @@ html .id-profile .id-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 html .id-profile .id-stats>div{min-width:0;overflow-wrap:anywhere}
 html .id-choice-trigger>span{min-width:0;overflow-wrap:anywhere}
 html .id-choice-trigger svg{flex:none}
+
+/* Signature Fix Pack 02: reserve space for full labels at large accessibility sizes. */
+@media(max-width:660px){
+html{--sig-nav-height:max(var(--id-nav),calc(var(--id-icon) + 22px + 22px * var(--id-font)))}
+html[data-id-nav-labels=off]{--sig-nav-height:max(var(--id-nav),calc(var(--id-icon) + 18px))}
+html #bottomnav{height:var(--sig-nav-height)}
+html #bottomnav button{justify-content:center;gap:3px;padding:2px;overflow:visible}
+html #bottomnav button svg{flex:none}
+html #main{bottom:calc(var(--sig-nav-height) + 7px + var(--player) + env(safe-area-inset-bottom))!important}
+html #player{bottom:calc(var(--sig-nav-height) + 9px + env(safe-area-inset-bottom))}
+}
