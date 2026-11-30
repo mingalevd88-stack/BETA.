@@ -103,7 +103,7 @@ class IdentityPreviewQA(unittest.TestCase):
         shell.scroll_into_view_if_needed()
         rail=shell.locator('.id-rail')
         box=rail.bounding_box()
-        x=box['x']+box['width']*.3
+        x=box['x']+box['width']*.1
         y=box['y']+box['height']/2
         initial=slider.input_value()
         p.mouse.move(x,y)
@@ -120,6 +120,32 @@ class IdentityPreviewQA(unittest.TestCase):
         expect(slider).to_have_value('118')
         p.wait_for_function("document.documentElement.style.getPropertyValue('--id-font')==='1.18'")
 
+    def test_compact_slider_tracks_small_pointer_moves(self):
+        p=self.page
+        p.locator('[data-action="id-studio-category"][data-category="motion"]').click()
+        slider=p.locator('[data-id-setting="idDuration"]')
+        shell=slider.locator('..')
+        shell.scroll_into_view_if_needed()
+        knob=shell.locator('.id-knob')
+        rail=shell.locator('.id-rail')
+        self.assertAlmostEqual(knob.bounding_box()['width'],17,delta=.5)
+        self.assertAlmostEqual(rail.bounding_box()['height'],3,delta=.5)
+        self.assertGreaterEqual(shell.bounding_box()['height'],44)
+        box=knob.bounding_box()
+        center=box['x']+box['width']/2
+        y=box['y']+box['height']/2
+        initial=slider.input_value()
+        p.mouse.move(center+3,y)
+        p.mouse.down()
+        try:
+            for delta in (4,7,10,13,16,19,16,12,8):
+                p.mouse.move(center+3+delta,y)
+                p.wait_for_function("""target=>{const r=document.querySelector('[data-id-setting="idDuration"]').parentElement.querySelector('.id-knob').getBoundingClientRect();return Math.abs(r.left+r.width/2-target)<2}""",arg=center+delta)
+                expect(slider).to_have_value(initial)
+        finally:
+            p.mouse.up()
+        self.assertNotEqual(initial,slider.input_value())
+
     def test_live_app_draft_and_cancelled(self):
         p=self.page
         p.locator('[data-action="id-studio-category"][data-category="type"]').click()
@@ -127,7 +153,7 @@ class IdentityPreviewQA(unittest.TestCase):
         shell=slider.locator('..')
         shell.scroll_into_view_if_needed()
         box=shell.locator('.id-rail').bounding_box()
-        x=box['x']+box['width']*.3
+        x=box['x']+box['width']*.1
         y=box['y']+box['height']/2
         initial=slider.input_value()
         root=p.evaluate("document.documentElement.style.getPropertyValue('--id-font')")
