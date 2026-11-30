@@ -95,6 +95,24 @@ class IdentityPreviewQA(unittest.TestCase):
         expect(p.locator('[data-id-setting="idNav"]')).to_be_attached()
         expect(p.locator('[data-studio-category="material"]').first).to_be_hidden()
 
+    def test_slider_live_draft_on_next_frames(self):
+        p=self.page
+        p.locator('[data-action="id-studio-category"][data-category="type"]').click()
+        slider=p.locator('[data-id-setting="idScale"]')
+        shell=slider.locator('..')
+        shell.scroll_into_view_if_needed()
+        box=shell.locator('.id-rail').bounding_box()
+        y=box['y']+box['height']/2
+        initial=slider.input_value()
+        p.mouse.move(box['x']+box['width']*.3,y)
+        p.mouse.down()
+        p.mouse.move(box['x']+box['width']*.8,y)
+        result=p.evaluate("""async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return document.documentElement.style.getPropertyValue('--id-font')}""")
+        self.assertEqual(result,'1.18')
+        expect(slider).to_have_value(initial)
+        p.mouse.up()
+        expect(slider).to_have_value('118')
+
     def test_slider_pointer_commit_and_vertical_cancel(self):
         p=self.page
         p.locator('[data-action="id-studio-category"][data-category="type"]').click()
