@@ -589,7 +589,12 @@ function idSetRangeFill(input){const min=Number(input.min||0),max=Number(input.m
 
 function idStageDraft(input,value){
  const keyLive=input.dataset.idSetting||input.dataset.setting;
- if(keyLive&&typeof settings[keyLive]==='number'){const original=settings[keyLive];if(value!==null)settings[keyLive]=Number(value);applySettings();settings[keyLive]=original;}
+ if(keyLive&&typeof settings[keyLive]==='number'){
+ const v=value===null?settings[keyLive]:Number(value),style=document.documentElement.style;
+ const props={idScale:['--id-font',v/100],idRadius:['--id-radius',v+'px'],idNav:['--id-nav',v+'px'],idIcon:['--id-icon',v+'px'],idSearch:['--id-search',v+'px'],idDuration:['--id-ms',v+'ms'],idGlass:['--id-glass',v/100],glow:['--glow',v/100],wallDark:['--wall-dark',v/100],sidebar:['--desktop-side',v+'px']};
+ if(props[keyLive])style.setProperty(...props[keyLive]);
+ if(keyLive==='idGlass'){style.setProperty('--id-glass-soft-alpha',Math.max(.4,v/100-.15));style.setProperty('--id-glass-deep-alpha',Math.min(1,v/100+.10))}
+ }
  const stage=document.querySelector('.id-stage');if(!stage)return;
  const key=input.dataset.idSetting;
  const vars={idScale:'--id-font',idRadius:'--id-radius',idSearch:'--id-search',idNav:'--id-nav',idIcon:'--id-icon'};
