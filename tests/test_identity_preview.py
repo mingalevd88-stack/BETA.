@@ -116,6 +116,19 @@ class IdentityPreviewQA(unittest.TestCase):
         p.mouse.up()
         expect(slider).to_have_value(str(draft))
 
+    def test_live_slider_thumb_edge_tap_does_not_jump(self):
+        p=self.page
+        p.locator('[data-action="id-studio-category"][data-category="motion"]').click()
+        slider=p.locator('[data-id-setting="idDuration"]')
+        shell=slider.locator('..')
+        shell.scroll_into_view_if_needed()
+        initial=slider.input_value()
+        for side in (2, -2):
+            box=shell.locator('.id-knob').bounding_box()
+            x=box['x']+(side if side>0 else box['width']+side)
+            p.mouse.click(x,box['y']+box['height']/2)
+            expect(slider).to_have_value(initial)
+
     def test_slider_pointer_commit_and_vertical_cancel(self):
         p=self.page
         p.locator('[data-action="id-studio-category"][data-category="type"]').click()
