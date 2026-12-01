@@ -86,7 +86,17 @@ class IdentityPreviewQA(unittest.TestCase):
     def test_studio_presets_and_groups(self):
         p=self.page
         expect(p.locator('.id-stage')).to_be_visible()
-        expect(p.locator('[data-action="id-studio-category"]')).to_have_count(6)
+        expect(p.locator('[data-action="id-studio-category"]')).to_have_count(7)
+        home=p.locator('[data-studio-category="home"]')
+        expect(home).to_be_hidden()
+        p.locator('[data-action="id-studio-category"][data-category="home"]').click()
+        expect(home).to_be_visible()
+        expect(home.locator('[data-kind="orb"]').first).to_be_visible()
+        expect(home.locator('[data-kind="layout"]').first).to_be_visible()
+        expect(p.locator('[data-studio-category="material"]').first).to_be_hidden()
+        expect(p.locator('.id-stage')).to_be_visible()
+        p.locator('[data-action="id-studio-category"][data-category="material"]').click()
+        expect(home).to_be_hidden()
         p.locator('[data-action="id-studio-preset"][data-preset="deep"]').click()
         expect(p.locator('html')).to_have_attribute('data-theme','deep')
         p.wait_for_function("document.documentElement.style.getPropertyValue('--id-glass')==='0.96'")
@@ -171,7 +181,7 @@ class IdentityPreviewQA(unittest.TestCase):
 
     def test_discover_and_layout_preferences(self):
         p=self.page
-        p.locator('[data-action="id-studio-category"][data-category="material"]').click()
+        p.locator('[data-action="id-studio-category"][data-category="home"]').click()
         p.locator('[data-action="ux-choice"][data-kind="layout"][data-value="list"]').click()
         expect(p.locator('html')).to_have_attribute('data-ux-layout','list')
         p.locator('[data-action="ux-choice"][data-kind="orb"][data-value="nebula"]').click()
@@ -194,7 +204,7 @@ class IdentityPreviewQA(unittest.TestCase):
             p.locator('[data-id-setting="idScale"]').evaluate("(el)=>{el.value=125;el.dispatchEvent(new Event('input',{bubbles:true}))}")
             p.locator('[data-id-setting="idRadius"]').evaluate("(el)=>{el.value=32;el.dispatchEvent(new Event('input',{bubbles:true}))}")
             p.wait_for_function("document.documentElement.style.getPropertyValue('--id-font')==='1.25'")
-            p.locator('[data-action="id-studio-category"][data-category="material"]').click()
+            p.locator('[data-action="id-studio-category"][data-category="home"]').click()
             group=p.locator('.setting-group:has(.ux-choices)')
             expect(group).to_be_visible()
             self.assertTrue(group.evaluate("""el=>{const r=el.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth+1 && [...el.querySelectorAll('.ux-choices button,[data-action=ux-orb-upload]')].every(b=>{const t=b.getBoundingClientRect();return t.left>=r.left && t.right<=r.right+1})}"""))
@@ -222,7 +232,7 @@ class IdentityPreviewQA(unittest.TestCase):
 
     def test_signature_filter_sheet_and_orb(self):
         p=self.page
-        p.locator('[data-action="id-studio-category"][data-category="material"]').click()
+        p.locator('[data-action="id-studio-category"][data-category="home"]').click()
         p.locator('[data-action="ux-choice"][data-kind="orb"][data-value="mercury"]').click()
         p.locator('#bottomnav [data-view="home"]').click()
         canvas=p.locator('.sig-orb-canvas')
