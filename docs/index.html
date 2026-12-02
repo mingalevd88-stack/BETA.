@@ -664,6 +664,7 @@ function idOpenChoice(select,trigger,label){
  grip.addEventListener('pointerup',end);grip.addEventListener('pointercancel',end);grip.addEventListener('lostpointercapture',end);
 }
 const idDialog=$('#id-choice-sheet');idDialog.addEventListener('cancel',e=>{e.preventDefault();idCloseChoice()});idDialog.addEventListener('click',e=>{if(e.target!==idDialog)return;const r=idDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)idCloseChoice()});
+let idSwipeRender=false;
 function idAnimatePage(el,view,tab,prevView,prevTab){
  if(!idMotionEnabled()||typeof el.animate!=='function')return;
  for(const a of idPageAnimations)a.cancel();idPageAnimations=[];
@@ -674,6 +675,7 @@ function idAnimatePage(el,view,tab,prevView,prevTab){
   nodes=nodes.slice(nodes.indexOf(tabs)+1)}
  }
  const direction=tabChanged&&['profile','personal','import'].indexOf(tab)<['profile','personal','import'].indexOf(prevTab)?-1:1;
+ if(idSwipeRender)return;
  // Animate only visible content; offscreen panels do not create extra compositing layers.
  for(const [i,node] of nodes.slice(0,8).entries()){if(node.getBoundingClientRect().top>innerHeight+100)break;idPageAnimations.push(node.animate([{opacity:.18,transform:tabChanged?'translateX('+direction*7+'px)':'translateY(8px)'},{opacity:1,transform:'none'}],{duration:Math.max(120,settings.idDuration),delay:Math.min(i*14,70),easing:eases[settings.idEase],fill:'backwards'}))}
 }
@@ -875,8 +877,8 @@ document.addEventListener('keydown',e=>{const t=e.target;if(idDialog.open)return
   Promise.allSettled(animations.map(a=>a.finished)).then(()=>{
    animations.forEach(a=>a.cancel());reset(g);settling=false;
    if(next&&state.view==='settings'&&profileTab===g.tab){
-    profileTab=next;renderPage();
-    if(motion)for(const n of panels())n.animate([{translate:(g.dx<0?1:-1)*Math.min(main.clientWidth,320)+'px 0',opacity:.4},{translate:'0px 0',opacity:1}],{duration:160,easing:'cubic-bezier(.2,.8,.2,1)'});
+    profileTab=next;idSwipeRender=true;try{renderPage()}finally{idSwipeRender=false}
+    if(motion)for(const n of panels().filter(n=>n.getBoundingClientRect().top<innerHeight+100))n.animate([{translate:(g.dx<0?1:-1)*Math.min(main.clientWidth,320)+'px 0'},{translate:'0px 0'}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});
    }
   });
  }
