@@ -168,7 +168,11 @@ class BetaQA(unittest.TestCase):
             self.page.locator(f'[data-identity-tab="{tab}"]').click()
             expect(self.page.locator('[data-identity-tab][aria-pressed="true"]')).to_have_count(1)
             expect(self.page.locator(f'[data-identity-tab="{tab}"]')).to_have_attribute('aria-pressed','true')
-            expect(self.page.locator(f'[data-identity-section="{tab}"]')).to_be_visible()
+            sections = self.page.locator(f'[data-identity-section="{tab}"]')
+            expect(sections.first).to_be_visible()
+            for section in sections.all():
+                expect(section).to_be_visible()
+            expect(self.page.locator(f'[data-identity-section]:not([data-identity-section="{tab}"]):visible')).to_have_count(0)
         self.assertEqual(self.errors,[])
 
     def test_identity_display_name_persists(self):
