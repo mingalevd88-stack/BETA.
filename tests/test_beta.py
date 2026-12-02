@@ -163,6 +163,12 @@ class BetaQA(unittest.TestCase):
         self.page.locator('[data-identity-tab="import"]').click()
         expect(self.page.locator('#main [data-action="import"]')).to_be_visible()
         expect(self.page.locator('.theme-section')).to_be_hidden()
+        # Exactly one tab must be exposed as pressed after each transition.
+        for tab in ('profile', 'appearance', 'import', 'profile'):
+            self.page.locator(f'[data-identity-tab="{tab}"]').click()
+            expect(self.page.locator('[data-identity-tab][aria-pressed="true"]')).to_have_count(1)
+            expect(self.page.locator(f'[data-identity-tab="{tab}"]')).to_have_attribute('aria-pressed','true')
+            expect(self.page.locator(f'[data-identity-section="{tab}"]')).to_be_visible()
         self.assertEqual(self.errors,[])
 
     def test_identity_display_name_persists(self):
