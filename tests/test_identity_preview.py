@@ -283,3 +283,18 @@ class IdentityPreviewQA(unittest.TestCase):
         p.mouse.up()
         expect(slider).to_have_value(initial)
         self.assertEqual(root,p.evaluate("document.documentElement.style.getPropertyValue('--id-font')"))
+
+    def test_profile_swipe_rejects_replaced_touch(self):
+        p=self.page
+        p.emulate_media(reduced_motion='reduce')
+        p.locator('#main').evaluate("""el=>{
+            const target=el.querySelector('.id-tabs');
+            const touch=(id,x)=>new Touch({identifier:id,target,clientX:x,clientY:180});
+            const emit=(type,touches,changedTouches)=>target.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,touches,changedTouches}));
+            const first=touch(1,280),other=touch(2,100);
+            emit('touchstart',[first],[first]);
+            emit('touchmove',[other],[other]);
+            emit('touchend',[],[touch(1,100)]);
+        }""")
+        expect(p.locator('.id-tabs [data-tab="personal"]')).to_have_attribute('aria-pressed','true')
+        self.assertEqual(p.locator('#main > .id-swipe-layer').count(),0)
