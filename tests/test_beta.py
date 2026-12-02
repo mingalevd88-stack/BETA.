@@ -177,6 +177,12 @@ class BetaQA(unittest.TestCase):
         expect(self.page.locator('#identity-name')).to_have_value('QA <Beta>')
         self.page.locator('#identity-name').fill('')
         expect(self.page.locator('#identity-name-preview')).to_have_text('Моя Beta')
+        # Clearing the name must persist, not restore the previous custom name.
+        self.page.reload()
+        self.debug("typeof window.__betaPlayerDebug==='function' && !!document.querySelector('#main [data-action]')")
+        self.nav('settings')
+        expect(self.page.locator('#identity-name')).to_have_value('')
+        expect(self.page.locator('#identity-name-preview')).to_have_text('Моя Beta')
         self.assertEqual(self.errors,[])
 
     def test_identity_pull_down_dismisses_player(self):
