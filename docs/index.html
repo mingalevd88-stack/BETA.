@@ -865,10 +865,10 @@ document.addEventListener('keydown',e=>{const t=e.target;if(idDialog.open)return
  const main=$('#main'), tabs=['profile','personal','import'];
  let gesture=null, suppressClickUntil=0, settling=false;
  const excluded='input,textarea,select,[contenteditable],[role="slider"],.id-slider';
- const panels=()=>{const t=main.querySelector('.id-tabs');return t?Array.from(main.children).slice(Array.from(main.children).indexOf(t)+1):[]};
+ const panels=()=>{const t=main.querySelector('.id-tabs');if(!t)return [];const existing=main.querySelector(':scope > .id-swipe-layer');if(existing)return [existing];const nodes=Array.from(main.children).slice(Array.from(main.children).indexOf(t)+1);if(!nodes.length)return [];const layer=document.createElement('div');layer.className='id-swipe-layer';t.after(layer);for(const n of nodes)layer.append(n);return [layer]};
  const flush=g=>{if(g.frame){cancelAnimationFrame(g.frame);g.frame=0}for(const n of g.nodes)n.style.translate=(g.offset||0)+'px 0'};
  const paint=g=>{if(!g.frame)g.frame=requestAnimationFrame(()=>{g.frame=0;flush(g)})};
- const reset=g=>{if(g.frame)cancelAnimationFrame(g.frame);g.frame=0;for(const n of g.nodes)n.style.translate=''};
+ const reset=g=>{if(g.frame)cancelAnimationFrame(g.frame);g.frame=0;for(const n of g.nodes){n.style.translate='';n.style.willChange=''}};
  function settle(g,next){
   settling=true;
   if(idMotionEnabled())flush(g);
@@ -878,7 +878,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if(idDialog.open)return
    animations.forEach(a=>a.cancel());reset(g);settling=false;
    if(next&&state.view==='settings'&&profileTab===g.tab){
     profileTab=next;idSwipeRender=true;try{renderPage()}finally{idSwipeRender=false}
-    if(motion)for(const n of panels().filter(n=>n.getBoundingClientRect().top<innerHeight+100))n.animate([{translate:(g.dx<0?1:-1)*Math.min(main.clientWidth,320)+'px 0'},{translate:'0px 0'}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});
+    if(motion)for(const n of panels())n.animate([{translate:(g.dx<0?1:-1)*Math.min(main.clientWidth,320)+'px 0'},{translate:'0px 0'}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});
    }
   });
  }
@@ -886,14 +886,14 @@ document.addEventListener('keydown',e=>{const t=e.target;if(idDialog.open)return
   if(gesture){reset(gesture);gesture=null}
   if(settling||state.view!=='settings'||e.touches.length!==1||e.target.closest(excluded))return;
   const t=e.touches[0];if(t.clientX<20||t.clientX>innerWidth-20)return;
-  gesture={id:t.identifier,x:t.clientX,y:t.clientY,tab:profileTab,axis:null,nodes:panels(),dx:0,offset:0};
+  gesture={id:t.identifier,x:t.clientX,y:t.clientY,tab:profileTab,axis:null,nodes:[],dx:0,offset:0};
  },{passive:true});
  main.addEventListener('touchmove',e=>{
   const g=gesture;if(!g)return;
   if(e.touches.length!==1||state.view!=='settings'||profileTab!==g.tab){reset(g);gesture=null;return}
   const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
   if(!g.axis&&Math.max(Math.abs(dx),Math.abs(dy))>10){
-   if(Math.abs(dx)>Math.abs(dy)*1.25)g.axis='x';
+   if(Math.abs(dx)>Math.abs(dy)*1.25){g.axis='x';g.nodes=panels();for(const n of g.nodes)n.style.willChange='translate';}
    else if(Math.abs(dy)>=Math.abs(dx)){gesture=null;return}
   }
   if(g.axis==='x'){
