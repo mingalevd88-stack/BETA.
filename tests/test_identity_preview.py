@@ -352,3 +352,26 @@ class IdentityPreviewQA(unittest.TestCase):
             self.assertEqual(sample['corner'],0,material)
             self.assertEqual(sample['error'],0,material)
         self.assertLess(samples['aurora']['coverage'],samples['mercury']['coverage'])
+
+    def test_preview_version_reaches_player_and_renderer(self):
+        p=self.page
+        p.goto(self.base+'/app/index.html?v=qa-version')
+        p.wait_for_function('window.__betaIntegration && window.__betaIntegration().playerReady')
+        self.assertIn('v=qa-version',p.locator('#player-frame').get_attribute('src'))
+        script=p.frame_locator('#player-frame').locator('script[src*="signature-orb.js"]')
+        self.assertIn('?v=',script.get_attribute('src'))
+
+    def test_profile_indicator_moves_before_touch_release(self):
+        p=self.page
+        p.emulate_media(reduced_motion='no-preference')
+        p.locator('#main').evaluate("""el=>{
+            const target=el.querySelector('.id-tabs');
+            const t=x=>new Touch({identifier:1,target,clientX:x,clientY:180});
+            const emit=(type,touches,changedTouches)=>target.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,touches,changedTouches}));
+            emit('touchstart',[t(280)],[t(280)]);
+            emit('touchmove',[t(180)],[t(180)]);
+        }""")
+        p.wait_for_function("""()=>{const i=document.querySelector('.id-tab-indicator');return i.style.transform.includes('translateX')&&parseFloat(i.style.transform.split('(')[1])>100}""")
+        expect(p.locator('.id-tabs [data-tab="personal"]')).to_have_attribute('aria-pressed','true')
+        p.locator('#main').evaluate("""el=>{const target=el.querySelector('.id-tabs');target.dispatchEvent(new TouchEvent('touchend',{bubbles:true,cancelable:true,touches:[],changedTouches:[new Touch({identifier:1,target,clientX:180,clientY:180})]}))}""")
+        expect(p.locator('.id-tabs [data-tab="import"]')).to_have_attribute('aria-pressed','true')

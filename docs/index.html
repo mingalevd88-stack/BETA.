@@ -466,7 +466,7 @@ html[data-id-icons=thin] .id-stage-nav svg{stroke-width:1.2}html[data-id-icons=s
 <dialog id="id-choice-sheet" aria-labelledby="id-choice-title"></dialog><div id="trackmenu" class="menu"></div><div id="dialogroot" class="dialog-backdrop"></div><div id="toast" class="toast" role="status" aria-live="polite"></div>
 <input type="file" id="id-avatar-file" accept="image/*" hidden><input type="file" id="id-cover-file" accept="image/*" hidden><input type="file" id="wallpaperinput" accept="image/*" hidden><input type="file" id="fileinput" accept="audio/*,.mp3,.flac,.wav,.m4a,.ogg,.aac,.opus" multiple hidden><input type="file" id="lrcinput" accept=".lrc,.txt,text/plain" hidden>
 <audio id="audioRemote" preload="metadata" playsinline></audio><audio id="audioLocal" preload="metadata" playsinline></audio>
-<script src="signature-orb.js"></script><script>
+<script src="signature-orb.js?v=20261203-r2"></script><script>
 (()=>{'use strict';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const icons={profile:'<circle cx="12" cy="8" r="3.7"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/>',
@@ -678,7 +678,7 @@ function idAnimatePage(el,view,tab,prevView,prevTab){
  const direction=tabChanged&&['profile','personal','import'].indexOf(tab)<['profile','personal','import'].indexOf(prevTab)?-1:1;
  if(idSwipeRender)return;
  // Animate only visible content; offscreen panels do not create extra compositing layers.
- for(const [i,node] of nodes.slice(0,8).entries()){if(node.getBoundingClientRect().top>innerHeight+100)break;idPageAnimations.push(node.animate([{opacity:.18,transform:tabChanged?'translateX('+direction*7+'px)':'translateY(8px)'},{opacity:1,transform:'none'}],{duration:Math.max(120,settings.idDuration),delay:Math.min(i*14,70),easing:eases[settings.idEase],fill:'backwards'}))}
+ for(const [i,node] of nodes.slice(0,8).entries()){if(node.getBoundingClientRect().top>innerHeight+100)break;idPageAnimations.push(node.animate([{opacity:.18,transform:tabChanged?'translateX('+direction*36+'px)':'translateY(8px)'},{opacity:1,transform:'none'}],{duration:Math.max(120,settings.idDuration),delay:Math.min(i*14,70),easing:eases[settings.idEase],fill:'backwards'}))}
 }
 
 const idGroup=(title,body,category='')=>'<section class="setting-group"'+(category?' data-studio-category="'+category+'"':'')+'><h3>'+title+'</h3>'+body+'</section>';
@@ -881,7 +881,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if(idDialog.open)return
    animations.forEach(a=>a.cancel());reset(g);settling=false;
    if(next&&state.view==='settings'&&profileTab===g.tab){
     profileTab=next;idSwipeRender=true;try{renderPage()}finally{idSwipeRender=false}
-    if(motion)for(const n of panels())n.animate([{translate:(g.dx<0?1:-1)*Math.min(main.clientWidth,120)+'px 0'},{translate:'0px 0'}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});
+    if(motion)for(const n of panels())n.animate([{translate:(g.dx<0?1:-1)*main.clientWidth+'px 0'},{translate:'0px 0'}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});
    }
   });
  }
