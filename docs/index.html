@@ -466,7 +466,7 @@ html[data-id-icons=thin] .id-stage-nav svg{stroke-width:1.2}html[data-id-icons=s
 <dialog id="id-choice-sheet" aria-labelledby="id-choice-title"></dialog><div id="trackmenu" class="menu"></div><div id="dialogroot" class="dialog-backdrop"></div><div id="toast" class="toast" role="status" aria-live="polite"></div>
 <input type="file" id="id-avatar-file" accept="image/*" hidden><input type="file" id="id-cover-file" accept="image/*" hidden><input type="file" id="wallpaperinput" accept="image/*" hidden><input type="file" id="fileinput" accept="audio/*,.mp3,.flac,.wav,.m4a,.ogg,.aac,.opus" multiple hidden><input type="file" id="lrcinput" accept=".lrc,.txt,text/plain" hidden>
 <audio id="audioRemote" preload="metadata" playsinline></audio><audio id="audioLocal" preload="metadata" playsinline></audio>
-<script src="signature-orb.js?v=20261203-r2"></script><script>
+<script src="signature-orb.js?v=20261203-r3"></script><script>
 (()=>{'use strict';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const icons={profile:'<circle cx="12" cy="8" r="3.7"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/>',
@@ -790,7 +790,7 @@ document.addEventListener('click',async ev=>{const btn=ev.target.closest('[data-
  case 'id-profile-remove':{const k=btn.dataset.kind;if(['avatar','cover'].includes(k)){idProfile[k]='';idRefreshProfile();idSaveProfile()}break;}
  case 'id-profile-layout':if(['left','center'].includes(btn.dataset.layout)){idProfile.layout=btn.dataset.layout;idRefreshProfile();idSaveProfile()}break;
  case 'id-profile-done':{idProfileEditing=false;$('.id-profile-editor').hidden=true;$('.id-edit-profile').setAttribute('aria-expanded','false');toast(idSaveProfile()?'Профиль сохранён':'Не удалось сохранить профиль на устройстве');break;}
- case 'id-profile-tab':if(profileTab!==btn.dataset.tab){profileTab=btn.dataset.tab;renderPage()}break;
+ case 'id-profile-tab':idSwitchProfileTab(btn.dataset.tab);break;
  case 'id-toggle':{const k=btn.dataset.key;if(['idLabels','idGlassNav','idSuggestions'].includes(k)){settings[k]=!settings[k];applyIdentity();saveSoon();btn.classList.toggle('on',settings[k]);btn.setAttribute('aria-checked',String(settings[k]))}break;}
  case 'id-motion-test':btn.style.setProperty('--id-distance',Math.max(0,btn.clientWidth-56)+'px');btn.classList.toggle('moved');btn.querySelector('span:last-child').textContent=btn.classList.contains('moved')?'Нажми ещё раз':'Проверить движение';break;
  case 'id-reset':{Object.assign(settings,idDefaults);applyIdentity();saveSoon();renderPage();toast('Параметры Identity сброшены');break;}
@@ -862,6 +862,7 @@ $('#dialogroot').addEventListener('submit',e=>{e.preventDefault();const root=$('
 $('#dialogroot').addEventListener('click',e=>{if(e.target===$('#dialogroot'))closeDialog()});
 document.addEventListener('keydown',e=>{const t=e.target;if(idDialog.open)return;const editing=t instanceof HTMLInputElement||t instanceof HTMLTextAreaElement||t instanceof HTMLSelectElement;if(e.key==='Escape'){closeNow();closeMenu();closeDialog();return}if(editing)return;if(e.code==='Space'&&!t.closest('button,a,[role=button]')){e.preventDefault();togglePlay()}if(e.key==='ArrowRight'&&e.altKey){e.preventDefault();nextTrack(true)}if(e.key==='ArrowLeft'&&e.altKey){e.preventDefault();prevTrack()}if(e.key==='Enter'){const target=document.activeElement;if(target?.dataset.action&&!target.matches('button,a,input,select,textarea')){e.preventDefault();target.click()}}});
 // Profile tabs: horizontal touch gestures with live drag and snap-back.
+let idSwitchProfileTab;
 {
  const main=$('#main'), tabs=['profile','personal','import'];
  let gesture=null, suppressClickUntil=0, settling=false;
@@ -871,19 +872,43 @@ document.addEventListener('keydown',e=>{const t=e.target;if(idDialog.open)return
  const flush=g=>{if(g.frame){cancelAnimationFrame(g.frame);g.frame=0}for(const n of g.nodes)n.style.translate=(g.offset||0)+'px 0';if(g.indicator){g.indicator.style.transition='none';g.indicator.style.transform='translateX('+indicatorPosition(g)+'%)'}};
  const paint=g=>{if(!g.frame)g.frame=requestAnimationFrame(()=>{g.frame=0;flush(g)})};
  const reset=g=>{if(g.frame)cancelAnimationFrame(g.frame);g.frame=0;for(const n of g.nodes){n.style.translate='';n.style.willChange=''}if(g.indicator){g.indicator.style.transform='';g.indicator.style.transition='';g.indicator.style.willChange=''}};
- function settle(g,next){
+ function slideTo(next,g=null){
+  if(settling||next===profileTab||!tabs.includes(next)||state.view!=='settings')return;
+  const previous=profileTab, motion=idMotionEnabled(), dir=tabs.indexOf(next)>tabs.indexOf(previous)?1:-1;
+  if(!motion){if(g)reset(g);profileTab=next;renderPage();return}
   settling=true;
-  if(idMotionEnabled())flush(g);
-  const motion=idMotionEnabled(), target=next?(g.dx<0?-1:1)*main.clientWidth:0;
-  const animations=motion?g.nodes.map(n=>n.animate([{translate:(g.offset||0)+'px 0'},{translate:target+'px 0'}],{duration:next?90:160,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'})):[];
-  if(motion&&g.indicator)animations.push(g.indicator.animate([{transform:'translateX('+indicatorPosition(g)+'%)'},{transform:'translateX('+tabs.indexOf(next||g.tab)*100+'%)'}],{duration:next?90:160,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}));
-  Promise.allSettled(animations.map(a=>a.finished)).then(()=>{
-   animations.forEach(a=>a.cancel());reset(g);settling=false;
-   if(next&&state.view==='settings'&&profileTab===g.tab){
-    profileTab=next;idSwipeRender=true;try{renderPage()}finally{idSwipeRender=false}
-    if(motion)for(const n of panels())n.animate([{translate:(g.dx<0?1:-1)*main.clientWidth+'px 0'},{translate:'0px 0'}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});
-   }
-  });
+  const old=panels()[0], indicator=main.querySelector('.id-tab-indicator');
+  if(!old){settling=false;profileTab=next;renderPage();return}
+  if(g)flush(g);
+  const offset=g?g.offset||0:0, width=Math.max(1,main.clientWidth), bounds=old.getBoundingClientRect(), mainBounds=main.getBoundingClientRect();
+  const indicatorStart=g?indicatorPosition(g):tabs.indexOf(previous)*100;
+  if(g)reset(g);
+  old.remove();
+  profileTab=next;idSwipeRender=true;try{renderPage()}finally{idSwipeRender=false}
+  const incoming=panels()[0];
+  if(!incoming){settling=false;return}
+  // Keep the outgoing real DOM as a temporary inert visual layer, with no duplicate IDs.
+  old.classList.add('id-swipe-outgoing');old.inert=true;old.setAttribute('aria-hidden','true');
+  old.removeAttribute('id');old.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
+  Object.assign(old.style,{position:'absolute',top:(bounds.top-mainBounds.top+main.scrollTop)+'px',left:(bounds.left-mainBounds.left-offset)+'px',width:bounds.width+'px',margin:'0',pointerEvents:'none',zIndex:'3',willChange:'transform'});
+  main.append(old);incoming.style.willChange='transform';
+  const duration=Math.max(180,Math.min(420,settings.idDuration));
+  const options={duration,easing:eases[settings.idEase],fill:'both'};
+  const a=[old.animate([{transform:'translate3d('+offset+'px,0,0)'},{transform:'translate3d('+(-dir*width)+'px,0,0)'}],options),
+   incoming.animate([{transform:'translate3d('+(dir*width+offset)+'px,0,0)'},{transform:'translate3d(0,0,0)'}],options)];
+  if(indicator){indicator.style.transition='none';a.push(indicator.animate([{transform:'translateX('+indicatorStart+'%)'},{transform:'translateX('+tabs.indexOf(next)*100+'%)'}],options))}
+  Promise.allSettled(a.map(x=>x.finished)).then(()=>{old.remove();a.forEach(x=>x.cancel());incoming.style.willChange='';if(indicator)indicator.style.transition='';settling=false});
+ }
+ idSwitchProfileTab=next=>slideTo(next);
+ function settle(g,next){
+  if(next&&state.view==='settings'&&profileTab===g.tab){slideTo(next,g);return}
+  settling=true;
+  const motion=idMotionEnabled();
+  if(motion)flush(g);
+  const options={duration:160,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'};
+  const animations=motion?g.nodes.map(n=>n.animate([{translate:(g.offset||0)+'px 0'},{translate:'0px 0'}],options)):[];
+  if(motion&&g.indicator)animations.push(g.indicator.animate([{transform:'translateX('+indicatorPosition(g)+'%)'},{transform:'translateX('+tabs.indexOf(g.tab)*100+'%)'}],options));
+  Promise.allSettled(animations.map(a=>a.finished)).then(()=>{animations.forEach(a=>a.cancel());reset(g);settling=false});
  }
  main.addEventListener('touchstart',e=>{
   if(gesture){reset(gesture);gesture=null}
