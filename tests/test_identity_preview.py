@@ -233,11 +233,23 @@ class IdentityPreviewQA(unittest.TestCase):
     def test_signature_filter_sheet_and_orb(self):
         p=self.page
         p.locator('[data-action="id-studio-category"][data-category="home"]').click()
+        p.evaluate("""()=>{
+            const original=WebGLRenderingContext.prototype.drawArrays;
+            WebGLRenderingContext.prototype.drawArrays=function(...args){
+                original.apply(this,args);
+                const host=this.canvas.parentElement;
+                if(host?.classList.contains('hero-orb')){
+                    const pixel=new Uint8Array(4);
+                    this.readPixels(Math.floor(this.drawingBufferWidth/2),Math.floor(this.drawingBufferHeight/2),1,1,this.RGBA,this.UNSIGNED_BYTE,pixel);
+                    host.dataset.testCenterAlpha=String(pixel[3]);
+                }
+            };
+        }""")
         p.locator('[data-action="ux-choice"][data-kind="orb"][data-value="mercury"]').click()
         p.locator('#bottomnav [data-view="home"]').click()
-        canvas=p.locator('.sig-orb-canvas')
+        canvas=p.locator('.hero-orb .sig-orb-canvas')
         expect(canvas).to_be_visible()
-        p.wait_for_function("""()=>{let c=document.querySelector('.sig-orb-canvas');return c&&c.getContext('2d').getImageData(320,320,1,1).data[3]===255}""")
+        p.wait_for_function("""()=>{const h=document.querySelector('.hero-orb'),c=h?.querySelector('canvas');if(!c)return false;if(h.dataset.orbRenderer==='webgl')return h.dataset.testCenterAlpha==='255';if(h.dataset.orbRenderer!=='cpu-fallback')return false;return c.getContext('2d').getImageData(Math.floor(c.width/2),Math.floor(c.height/2),1,1).data[3]===255}""")
         p.get_by_role('button',name='Смотреть больше').click()
         p.get_by_role('button',name='Жанр: Все жанры').click()
         expect(p.locator('#id-choice-sheet')).to_be_visible()
@@ -298,3 +310,45 @@ class IdentityPreviewQA(unittest.TestCase):
         }""")
         expect(p.locator('.id-tabs [data-tab="personal"]')).to_have_attribute('aria-pressed','true')
         self.assertEqual(p.locator('#main > .id-swipe-layer').count(),0)
+
+    def test_signature_orb_webgl_geometry(self):
+        p=self.page
+        p.emulate_media(reduced_motion='reduce')
+        result=p.evaluate("""async()=>{
+            const host=document.createElement('div');
+            Object.assign(host.style,{width:'240px',height:'240px',position:'fixed',top:'0',left:'0',zIndex:'99999'});
+            document.body.append(host);
+            const probe=document.createElement('canvas').getContext('webgl');
+            if(!probe){host.remove();return {available:false}}
+            probe.getExtension('WEBGL_lose_context')?.loseContext();
+            const original=WebGLRenderingContext.prototype.drawArrays;
+            const samples={};
+            let kind='';
+            WebGLRenderingContext.prototype.drawArrays=function(...args){
+                original.apply(this,args);
+                if(this.canvas.parentElement!==host)return;
+                const w=this.drawingBufferWidth,h=this.drawingBufferHeight,buf=new Uint8Array(w*h*4);
+                this.readPixels(0,0,w,h,this.RGBA,this.UNSIGNED_BYTE,buf);
+                let opaque=0;for(let i=3;i<buf.length;i+=4)if(buf[i]>0)opaque++;
+                samples[kind]={coverage:opaque/(w*h),corner:buf[3],error:this.getError()};
+            };
+            try{
+                for(const k of ['mercury','obsidian','crystal','nebula','aurora','signature','custom']){
+                    kind=k;window.BetaSignatureOrb.mount(host,k,'');
+                    if(host.dataset.orbRenderer!=='webgl')return {available:true,failed:k};
+                    for(let i=0;i<60&&!samples[k];i++)await new Promise(r=>requestAnimationFrame(r));
+                    if(!samples[k])return {available:true,failed:k};
+                }
+                return {available:true,samples};
+            }finally{host.remove();WebGLRenderingContext.prototype.drawArrays=original}
+        }""")
+        if not result['available']:
+            self.skipTest('WebGL unavailable in this browser')
+        self.assertNotIn('failed',result)
+        samples=result['samples']
+        for material,sample in samples.items():
+            self.assertGreater(sample['coverage'],0.03,material)
+            self.assertLess(sample['coverage'],0.8,material)
+            self.assertEqual(sample['corner'],0,material)
+            self.assertEqual(sample['error'],0,material)
+        self.assertLess(samples['aurora']['coverage'],samples['mercury']['coverage'])
