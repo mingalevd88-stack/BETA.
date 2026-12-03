@@ -375,3 +375,18 @@ class IdentityPreviewQA(unittest.TestCase):
         expect(p.locator('.id-tabs [data-tab="personal"]')).to_have_attribute('aria-pressed','true')
         p.locator('#main').evaluate("""el=>{const target=el.querySelector('.id-tabs');target.dispatchEvent(new TouchEvent('touchend',{bubbles:true,cancelable:true,touches:[],changedTouches:[new Touch({identifier:1,target,clientX:180,clientY:180})]}))}""")
         expect(p.locator('.id-tabs [data-tab="import"]')).to_have_attribute('aria-pressed','true')
+
+    def test_profile_transition_has_two_moving_pages(self):
+        p=self.page
+        p.emulate_media(reduced_motion='no-preference')
+        result=p.evaluate("""()=>{
+            const root=document.querySelector('#main');
+            document.querySelector('.id-tabs [data-tab="import"]').click();
+            const old=root.querySelector('.id-swipe-outgoing');
+            const incoming=root.querySelector('.id-swipe-layer:not(.id-swipe-outgoing)');
+            const moving=node=>!!node&&node.getAnimations().some(a=>a.effect.getKeyframes().some(k=>String(k.transform||'').includes('translate3d')));
+            return {old:moving(old),incoming:moving(incoming),inert:old?.inert===true};
+        }""")
+        self.assertEqual(result,{'old':True,'incoming':True,'inert':True})
+        expect(p.locator('.id-tabs [data-tab="import"]')).to_have_attribute('aria-pressed','true')
+        expect(p.locator('.id-swipe-outgoing')).to_have_count(0)
