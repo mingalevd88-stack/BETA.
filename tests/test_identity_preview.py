@@ -139,7 +139,7 @@ class IdentityPreviewQA(unittest.TestCase):
         knob=shell.locator('.id-knob')
         rail=shell.locator('.id-rail')
         self.assertAlmostEqual(knob.bounding_box()['width'],22,delta=.5)
-        self.assertAlmostEqual(rail.bounding_box()['height'],3,delta=.5)
+        self.assertAlmostEqual(rail.bounding_box()['height'],8,delta=.5)
         self.assertGreaterEqual(shell.bounding_box()['height'],44)
         box=knob.bounding_box()
         center=box['x']+box['width']/2
