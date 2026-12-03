@@ -47,7 +47,7 @@
   return clamp(.035+softbox*.94+strip*.85+ceiling+floor);
  }
  async function make(kind,src){
-  const m=materials[kind]||materials.mercury,photo=kind==='custom'?await photoPixels(src).catch(()=>null):null;
+  const m=materials[kind==='signature'?'crystal':kind]||materials.mercury,photo=kind==='custom'?await photoPixels(src).catch(()=>null):null;
   const cv=document.createElement('canvas');cv.width=cv.height=N;const ctx=cv.getContext('2d'),out=ctx.createImageData(N,N),d=out.data;
   const R=N*.447,center=N*.5;
   for(let y=0;y<N;y++){if(y%24===0)await new Promise(resolve=>setTimeout(resolve,0));for(let x=0;x<N;x++){
@@ -115,8 +115,8 @@
  vec3 norm(vec3 p){vec2 e=vec2(.002,0.);return normalize(vec3(shell(p+e.xyy)-shell(p-e.xyy),shell(p+e.yxy)-shell(p-e.yxy),shell(p+e.yyx)-shell(p-e.yyx)));}
  vec3 env(vec3 d){
    vec3 col=vec3(.035,.045,.065)+vec3(.14,.16,.19)*smoothstep(-.1,.9,d.y);
-   float box=exp(-pow((d.x+.45)/.30,4.)-pow((d.y-.48)/.54,4.))*smoothstep(-.4,.15,d.z);
-   float strip=exp(-pow((d.x-.68)/.095,2.))*exp(-pow((d.y+.04)/.86,4.));
+   float box=exp(-pow(abs((d.x+.45)/.30),4.)-pow(abs((d.y-.48)/.54),4.))*smoothstep(-.4,.15,d.z);
+   float strip=exp(-pow(abs((d.x-.68)/.095),2.))*exp(-pow(abs((d.y+.04)/.86),4.));
    return col+vec3(1.65,1.77,1.95)*box+vec3(1.3,1.08,.82)*strip;
  }
  vec3 clouds(vec3 p){
