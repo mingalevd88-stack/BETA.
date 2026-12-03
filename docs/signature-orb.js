@@ -93,10 +93,16 @@
    float r=length(p);vec3 n=p/max(r,.001);
    if(material==0) return r-.77-.055*sin(n.x*5.+n.z*3.)*cos(n.y*6.-n.z*3.)-.025*sin(n.z*9.+n.y*4.);
    if(material==1){
-     float a=pow(max(0.,dot(n,normalize(vec3(.6,.5,.7)))),15.);
-     float b=pow(max(0.,dot(n,normalize(vec3(-.8,.15,.6)))),11.);
-     float c=pow(max(0.,dot(n,normalize(vec3(.15,-.9,.45)))),14.);
-     return r-.79+.30*a+.23*b+.19*c+.025*noise(n*16.);
+     // Carve real concave cavities from a subtly irregular volcanic glass body.
+     float body=r-.79-.018*noise(n*7.);
+     vec3 q=p-vec3(.58,.42,.71);q.xy=rot(.55)*q.xy;
+     float a=(length(q/vec3(.46,.29,.51))-1.)*.29;
+     q=p-vec3(-.65,.18,.58);q.yz=rot(-.5)*q.yz;
+     float b=(length(q/vec3(.42,.33,.43))-1.)*.33;
+     q=p-vec3(.12,-.78,.40);q.xy=rot(.4)*q.xy;
+     float c=(length(q/vec3(.37,.45,.31))-1.)*.31;
+     float facet=dot(p,normalize(vec3(.8,-.4,-.65)))-.73;
+     return max(max(body,facet),-min(a,min(b,c)));
    }
    if(material==2){
      float fac=max(max(abs(n.x+n.y),abs(n.x-n.y)),max(abs(n.z+n.y),abs(n.z-n.y)))*.7071;
@@ -114,10 +120,13 @@
  }
  vec3 norm(vec3 p){vec2 e=vec2(.002,0.);return normalize(vec3(shell(p+e.xyy)-shell(p-e.xyy),shell(p+e.yxy)-shell(p-e.yxy),shell(p+e.yyx)-shell(p-e.yyx)));}
  vec3 env(vec3 d){
-   vec3 col=vec3(.035,.045,.065)+vec3(.14,.16,.19)*smoothstep(-.1,.9,d.y);
-   float box=exp(-pow(abs((d.x+.45)/.30),4.)-pow(abs((d.y-.48)/.54),4.))*smoothstep(-.4,.15,d.z);
-   float strip=exp(-pow(abs((d.x-.68)/.095),2.))*exp(-pow(abs((d.y+.04)/.86),4.));
-   return col+vec3(1.65,1.77,1.95)*box+vec3(1.3,1.08,.82)*strip;
+   // High-contrast studio environment: rectangular light cards, dark flags and floor.
+   vec3 col=vec3(.006,.009,.014)+vec3(.06,.075,.09)*smoothstep(.05,.95,d.y);
+   float box=(1.-smoothstep(.22,.26,abs(d.x+.42)))*(1.-smoothstep(.38,.43,abs(d.y-.38)))*smoothstep(-.32,-.24,d.z);
+   float strip=(1.-smoothstep(.035,.065,abs(d.x-.69)))*(1.-smoothstep(.55,.65,abs(d.y+.03)));
+   float roof=(1.-smoothstep(.065,.11,abs(d.y-.83)))*smoothstep(-.7,-.2,d.z);
+   float floor=(1.-smoothstep(.045,.085,abs(d.y+.62)))*smoothstep(-.2,.35,d.z);
+   return col+vec3(5.4,5.7,6.1)*box+vec3(3.9,4.2,4.6)*strip+vec3(2.4,2.6,2.9)*roof+vec3(.65,.7,.8)*floor;
  }
  vec3 clouds(vec3 p){
    float f=noise(p*5.)+.46*noise(p*10.4+vec3(2.,4.,1.))+.22*noise(p*22.2);
@@ -138,7 +147,11 @@
    vec3 reflected=env(reflect(rd,n));
    float diffuse=max(0.,dot(n,normalize(vec3(-.5,.7,.9))));
    vec3 col=reflected*vec3(.85,.96,1.08);
-   if(material==1)col=reflected*vec3(.42,.40,.55)*(.48+.52*diffuse)+vec3(.04,.035,.065)*diffuse;
+   if(material==1){
+     float ao=clamp(shell(p+n*.09)/.09,.12,1.);
+     // Black dielectric with silver grazing reflection, not a diffuse grey plastic.
+     col=reflected*(.16+.84*fr)*(.50+.50*ao)+vec3(.005,.007,.012)*diffuse;
+   }
    if(material==2 || material==3 || (material==6&&length(p)<.44)){
      float radius=material==6?.42:.77;
      vec3 ray=refract(rd,n,.72);
@@ -162,8 +175,8 @@
      vec2 st=vec2(.5+atan(q.x,q.z)/6.283185,.5+asin(clamp(q.y,-1.,1.))/3.141593);
      col=texture2D(photo,st).rgb*(.35+.65*diffuse)+reflected*(.08+.45*fr);
    }
-   col+=vec3(.07,.09,.13)*fr;
-   col=pow(max(col/(1.+col),vec3(0.)),vec3(.68));
+   col+=vec3(.018,.022,.035)*fr;
+   col=pow(max(col/(1.+col),vec3(0.)),vec3(.55));
    gl_FragColor=vec4(col,1.);
  }
 `;
@@ -198,7 +211,7 @@
    observer?.observe(host);
    function draw(now){
      if(!canvas.isConnected){cleanup();return}
-     if(visible&&!document.hidden&&(dirty||(!reduced.matches&&now-last>=33))){
+     if(visible&&!document.hidden&&!host.closest('.id-swipe-outgoing')&&(dirty||(!reduced.matches&&now-last>=33))){
        const size=Math.max(128,Math.min(384,Math.round((host.clientWidth||220)*Math.min(devicePixelRatio||1,1.5))));
        if(canvas.width!==size||canvas.height!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size);}
        if(!reduced.matches)elapsed+=Math.min(.05,Math.max(0,(now-last)/1000));
