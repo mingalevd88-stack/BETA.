@@ -891,7 +891,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if(idDialog.open)return
  main.addEventListener('touchmove',e=>{
   const g=gesture;if(!g)return;
   if(e.touches.length!==1||state.view!=='settings'||profileTab!==g.tab){reset(g);gesture=null;return}
-  const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
+  const t=e.touches[0];if(t.identifier!==g.id){reset(g);gesture=null;return}const dx=t.clientX-g.x,dy=t.clientY-g.y;
   if(!g.axis&&Math.max(Math.abs(dx),Math.abs(dy))>10){
    if(Math.abs(dx)>Math.abs(dy)*1.25){g.axis='x';g.nodes=panels();for(const n of g.nodes)n.style.willChange='translate';}
    else if(Math.abs(dy)>=Math.abs(dx)){gesture=null;return}
