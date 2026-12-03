@@ -566,7 +566,7 @@ function renderFlow(){return `${headerPage('My Flow','Непрерывная п�
  <section class="flow-hero" style="margin-top:23px"><span class="pill">${I('radio')} BETA RADIO</span><h2>Поток музыки.<br>Без лишних решений.</h2><p>Flow подбирает полные доступные записи по артистам, которых ты слушаешь и добавляешь в избранное. Свои файлы тоже можно поставить в очередь.</p><button class="primary" data-action="${state.flow?'stop-flow':'start-flow'}">${I(state.flow?'pause':'play')} ${state.flow?'Выключить My Flow':'Запустить My Flow'}</button><div class="flow-eq">${Array.from({length:16},(_,i)=>`<i style="--j:${i}"></i>`).join('')}</div></section>
  <div class="section-heading"><h2>Очередь Flow</h2><span class="tagline">${state.flow?'Активен':'Ожидание'}</span></div>${state.queue.length?`<div class="track-list">${state.queue.map((t,i)=>trackRow(t,i)).join('')}</div>`:`<div class="empty">${I('radio')}<strong>Flow пока не запущен</strong><span>Нажми кнопку выше — Beta найдёт доступные записи.</span></div>`}`}
 function renderOriginalSettings(){const group=(title,body)=>`<section class="setting-group"><h3>${title}</h3>${body}</section>`;const line=(t,sub,ctl)=>`<div class="setting-row"><div><strong>${t}</strong><small>${sub}</small></div>${ctl}</div>`;return `${headerPage('Твоя Beta','Изменяй звучание и оформление так, как удобно именно тебе.')}
- <section class="theme-section"><h2>Системный стиль</h2><p>Три характера Beta. Выбери свой — оформление всего приложения изменится сразу.</p><div class="theme-grid">${themes.map(t=>`<button type="button" class="theme-card ${settings.theme===t.id?'active':''}" data-action="theme" data-theme-id="${t.id}" aria-pressed="${settings.theme===t.id}"><span class="theme-image"><span class="theme-mini-button">${I('play')}</span></span><strong>${t.name}</strong><small>${t.desc}</small><span class="theme-status">${settings.theme===t.id?'Активен':'Выбрать'}</span></button>`).join('')}</div></section>
+ <section class="theme-section"><h2>Системный стиль</h2><p>Три характера Beta. Выбери свой — оформление всего приложения изменится сразу.</p><div class="theme-grid">${themes.map(t=>`<button type="button" class="theme-card ${settings.theme===t.id?'active':''}" data-action="theme" data-theme-id="${t.id}" aria-pressed="${settings.theme===t.id}"><span class="theme-image"></span><strong>${t.name}</strong><small>${t.desc}</small><span class="theme-status">${settings.theme===t.id?'Активен':'Выбрать'}</span></button>`).join('')}</div></section>
  ${group('Оформление',line('Фон приложения','Любая фотография с устройства. Не меняет системный стиль.',`<div class="wallpaper-actions"><button class="secondary" data-action="wallpaper-pick">${I('upload')} Выбрать</button><button class="secondary" data-action="wallpaper-reset">Сбросить</button></div>`)+line('Затемнение фона','Сохраняет читаемость текста.',`<input class="range" type="range" min="35" max="90" value="${settings.wallDark??58}" data-setting="wallDark">`)+line('Цвет свечения','Металлический акцент интерфейса.',`<div class="swatches">${['#cfdcef','#9eb6dc','#cf9eaf','#a6c6b3','#b6a6db'].map(c=>`<button title="${c}" class="swatch ${settings.accent===c?'selected':''}" data-action="accent" data-color="${c}" style="--swatch:${c}"></button>`).join('')}</div>`)+line('Яркость свечения','Регулировка эффекта у кнопок и металлической пластинки.',`<input class="range" type="range" min="0" max="100" value="${settings.glow}" data-setting="glow">`)+line('Анимации','Можно отключить для слабого телефона.',`<button class="switch ${settings.motion?'on':''}" data-action="toggle-motion" aria-label="Анимации"></button>`))}
  ${group('Звук',line('Эквалайзер','Три реально работающих полосы: бас, середина, высокие. Применяется к своим аудиофайлам.',`<button class="secondary" data-action="open-eq">${I('sliders')} Настроить</button>`)+line('Скорость воспроизведения','Работает с интернет-записями и импортированной музыкой.',`<select data-setting="speed">${[.75,1,1.25,1.5,2].map(x=>`<option value="${x}" ${settings.speed===x?'selected':''}>${x}×</option>`).join('')}</select>`))}
  ${group('Управление',line('Панель навигации','Ширина боковой панели в версии для компьютера.',`<input class="range" type="range" min="190" max="300" step="5" value="${settings.sidebar}" data-setting="sidebar">`)+line('Очистить очередь','Удалить запланированные записи, не затрагивая файлы и избранное.',`<button class="secondary" data-action="clear-queue">Очистить</button>`))}
@@ -671,7 +671,7 @@ function idAnimatePage(el,view,tab,prevView,prevTab){
  const changed=view!==prevView,tabChanged=view==='settings'&&prevView==='settings'&&tab!==prevTab;if(!changed&&!tabChanged)return;
  let nodes=Array.from(el.children);
  if(view==='settings'){
-  const tabs=el.querySelector('.id-tabs');const index=['profile','personal','import'].indexOf(tab);if(tabs){if(tabs.style.getPropertyValue('--tab-index').trim()!==String(index))tabs.style.setProperty('--tab-index',index);if(tabChanged){const indicator=tabs.querySelector('.id-tab-indicator');const old=['profile','personal','import'].indexOf(prevTab);if(indicator)idPageAnimations.push(indicator.animate([{transform:'translateX('+old*100+'%)'},{transform:'translateX('+index*100+'%)'}],{duration:settings.idDuration,easing:eases[settings.idEase]}))}
+  const tabs=el.querySelector('.id-tabs');const index=['profile','personal','import'].indexOf(tab);if(tabs){if(tabs.style.getPropertyValue('--tab-index').trim()!==String(index))tabs.style.setProperty('--tab-index',index);if(tabChanged&&!idSwipeRender){const indicator=tabs.querySelector('.id-tab-indicator');const old=['profile','personal','import'].indexOf(prevTab);if(indicator)idPageAnimations.push(indicator.animate([{transform:'translateX('+old*100+'%)'},{transform:'translateX('+index*100+'%)'}],{duration:settings.idDuration,easing:eases[settings.idEase]}))}
   nodes=nodes.slice(nodes.indexOf(tabs)+1)}
  }
  const direction=tabChanged&&['profile','personal','import'].indexOf(tab)<['profile','personal','import'].indexOf(prevTab)?-1:1;
@@ -866,19 +866,21 @@ document.addEventListener('keydown',e=>{const t=e.target;if(idDialog.open)return
  let gesture=null, suppressClickUntil=0, settling=false;
  const excluded='input,textarea,select,[contenteditable],[role="slider"],.id-slider';
  const panels=()=>{const t=main.querySelector('.id-tabs');if(!t)return [];const existing=main.querySelector(':scope > .id-swipe-layer');if(existing)return [existing];const nodes=Array.from(main.children).slice(Array.from(main.children).indexOf(t)+1);if(!nodes.length)return [];const layer=document.createElement('div');layer.className='id-swipe-layer';t.after(layer);for(const n of nodes)layer.append(n);return [layer]};
- const flush=g=>{if(g.frame){cancelAnimationFrame(g.frame);g.frame=0}for(const n of g.nodes)n.style.translate=(g.offset||0)+'px 0'};
+ const indicatorPosition=g=>Math.max(0,Math.min(2,tabs.indexOf(g.tab)-(g.offset||0)/Math.max(1,main.clientWidth)))*100;
+ const flush=g=>{if(g.frame){cancelAnimationFrame(g.frame);g.frame=0}for(const n of g.nodes)n.style.translate=(g.offset||0)+'px 0';if(g.indicator){g.indicator.style.transition='none';g.indicator.style.transform='translateX('+indicatorPosition(g)+'%)'}};
  const paint=g=>{if(!g.frame)g.frame=requestAnimationFrame(()=>{g.frame=0;flush(g)})};
- const reset=g=>{if(g.frame)cancelAnimationFrame(g.frame);g.frame=0;for(const n of g.nodes){n.style.translate='';n.style.willChange=''}};
+ const reset=g=>{if(g.frame)cancelAnimationFrame(g.frame);g.frame=0;for(const n of g.nodes){n.style.translate='';n.style.willChange=''}if(g.indicator){g.indicator.style.transform='';g.indicator.style.transition='';g.indicator.style.willChange=''}};
  function settle(g,next){
   settling=true;
   if(idMotionEnabled())flush(g);
   const motion=idMotionEnabled(), target=next?(g.dx<0?-1:1)*main.clientWidth:0;
   const animations=motion?g.nodes.map(n=>n.animate([{translate:(g.offset||0)+'px 0'},{translate:target+'px 0'}],{duration:next?90:160,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'})):[];
+  if(motion&&g.indicator)animations.push(g.indicator.animate([{transform:'translateX('+indicatorPosition(g)+'%)'},{transform:'translateX('+tabs.indexOf(next||g.tab)*100+'%)'}],{duration:next?90:160,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}));
   Promise.allSettled(animations.map(a=>a.finished)).then(()=>{
    animations.forEach(a=>a.cancel());reset(g);settling=false;
    if(next&&state.view==='settings'&&profileTab===g.tab){
     profileTab=next;idSwipeRender=true;try{renderPage()}finally{idSwipeRender=false}
-    if(motion)for(const n of panels())n.animate([{translate:(g.dx<0?1:-1)*Math.min(main.clientWidth,320)+'px 0'},{translate:'0px 0'}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});
+    if(motion)for(const n of panels())n.animate([{translate:(g.dx<0?1:-1)*Math.min(main.clientWidth,120)+'px 0'},{translate:'0px 0'}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});
    }
   });
  }
@@ -893,7 +895,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if(idDialog.open)return
   if(e.touches.length!==1||state.view!=='settings'||profileTab!==g.tab){reset(g);gesture=null;return}
   const t=e.touches[0];if(t.identifier!==g.id){reset(g);gesture=null;return}const dx=t.clientX-g.x,dy=t.clientY-g.y;
   if(!g.axis&&Math.max(Math.abs(dx),Math.abs(dy))>10){
-   if(Math.abs(dx)>Math.abs(dy)*1.25){g.axis='x';g.nodes=panels();for(const n of g.nodes)n.style.willChange='translate';}
+   if(Math.abs(dx)>Math.abs(dy)*1.25){g.axis='x';g.indicator=main.querySelector('.id-tab-indicator');if(g.indicator)g.indicator.style.willChange='transform';g.nodes=panels();for(const n of g.nodes)n.style.willChange='translate';}
    else if(Math.abs(dy)>=Math.abs(dx)){gesture=null;return}
   }
   if(g.axis==='x'){
