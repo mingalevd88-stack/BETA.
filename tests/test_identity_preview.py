@@ -138,8 +138,8 @@ class IdentityPreviewQA(unittest.TestCase):
         shell.scroll_into_view_if_needed()
         knob=shell.locator('.id-knob')
         rail=shell.locator('.id-rail')
-        self.assertAlmostEqual(knob.bounding_box()['width'],17,delta=.5)
-        self.assertAlmostEqual(rail.bounding_box()['height'],3,delta=.5)
+        self.assertAlmostEqual(knob.bounding_box()['width'],22,delta=.5)
+        self.assertAlmostEqual(rail.bounding_box()['height'],8,delta=.5)
         self.assertGreaterEqual(shell.bounding_box()['height'],44)
         box=knob.bounding_box()
         center=box['x']+box['width']/2
@@ -271,10 +271,10 @@ class IdentityPreviewQA(unittest.TestCase):
             p.set_viewport_size({'width':width,'height':852})
             shell.scroll_into_view_if_needed()
             self.assertEqual(shell.bounding_box()['height'],44)
-            self.assertEqual(shell.locator('.id-rail').bounding_box()['height'],3)
+            self.assertEqual(shell.locator('.id-rail').bounding_box()['height'],8)
             knob=shell.locator('.id-knob').bounding_box()
-            self.assertEqual(knob['width'],17)
-            self.assertEqual(knob['height'],17)
+            self.assertEqual(knob['width'],22)
+            self.assertEqual(knob['height'],22)
             self.assertEqual(shell.evaluate("el=>getComputedStyle(el).touchAction"),'pan-y')
 
 
@@ -390,3 +390,44 @@ class IdentityPreviewQA(unittest.TestCase):
         self.assertEqual(result,{'old':True,'incoming':True,'inert':True})
         expect(p.locator('.id-tabs [data-tab="import"]')).to_have_attribute('aria-pressed','true')
         expect(p.locator('.id-swipe-outgoing')).to_have_count(0)
+
+    def test_slider_live_draft_on_next_frames(self):
+        p=self.page
+        p.locator('[data-action="id-studio-category"][data-category="type"]').click()
+        slider=p.locator('[data-id-setting="idScale"]')
+        shell=slider.locator('..')
+        shell.scroll_into_view_if_needed()
+        box=shell.locator('.id-rail').bounding_box()
+        y=box['y']+box['height']/2
+        initial=slider.input_value()
+        p.mouse.move(box['x']+box['width']*.3,y)
+        p.mouse.down()
+        p.mouse.move(box['x']+box['width']*.8,y)
+        result=p.evaluate("""async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return document.documentElement.style.getPropertyValue('--id-font')}""")
+        # Fractional CSS pixels may be rounded by the browser's pointer events.
+        # Require the live draft near the target and an identical committed value.
+        draft=round(float(result)*100)
+        self.assertLessEqual(abs(draft-118),1)
+        expect(slider).to_have_value(initial)
+        p.mouse.up()
+        expect(slider).to_have_value(str(draft))
+
+    def test_live_slider_thumb_edge_tap_does_not_jump(self):
+        p=self.page
+        p.locator('[data-action="id-studio-category"][data-category="motion"]').click()
+        slider=p.locator('[data-id-setting="idDuration"]')
+        shell=slider.locator('..')
+        shell.scroll_into_view_if_needed()
+        initial=slider.input_value()
+        for side in (2, -2):
+            box=shell.locator('.id-knob').bounding_box()
+            x=box['x']+(side if side>0 else box['width']+side)
+            p.mouse.click(x,box['y']+box['height']/2)
+            expect(slider).to_have_value(initial)
+
+    def test_light_slider_thumb_is_round(self):
+        p=self.page
+        p.locator('[data-action="id-studio-category"][data-category="type"]').click()
+        knob=p.locator('[data-id-setting="idScale"]').locator('..').locator('.id-knob')
+        shape=knob.evaluate("el=>{const s=getComputedStyle(el);return {w:el.offsetWidth,h:el.offsetHeight,r:s.borderTopLeftRadius,overflow:s.overflow}}")
+        self.assertEqual(shape,{'w':22,'h':22,'r':'50%','overflow':'hidden'})
