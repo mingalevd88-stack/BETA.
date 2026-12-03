@@ -91,3 +91,10 @@ html .id-slider .id-knob{width:17px;height:17px;margin:0;transform:translate3d(-
 html .id-slider .id-fill{transition:none}
 html .id-slider.dragging .id-knob,html .id-slider.dragging .id-fill{will-change:transform}
 html .id-slider.dragging .id-knob{box-shadow:0 0 0 3px #b5c8dc20,0 2px 6px #0009,inset 0 1px 2px #fff8}
+
+/* Keep navigation preview aligned with the actual glass and label settings. */
+html[data-id-nav-glass=on] .id-stage-nav{background:var(--sig-glass);border:1px solid var(--sig-rim);box-shadow:var(--sig-edge)}
+html .id-stage-nav{grid-template-columns:repeat(4,minmax(0,1fr));height:auto;min-height:max(44px,calc(var(--id-nav)*.76),calc(var(--id-icon)*.78 + 12px + 22px * var(--id-font)));padding:4px}
+html .id-stage-nav span{min-width:0;text-align:center}
+html .id-stage-nav small{max-width:100%;font-size:calc(9px * var(--id-font));line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+html[data-id-nav-labels=off] .id-stage-nav{min-height:max(44px,calc(var(--id-nav)*.76),calc(var(--id-icon)*.78 + 12px))}

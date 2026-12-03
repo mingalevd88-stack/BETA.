@@ -8,7 +8,7 @@
 #back{min-height:44px;width:44px;padding:0;justify-content:center;gap:0;left:10px;top:calc(8px + env(safe-area-inset-top,0px));font-size:0;background:linear-gradient(145deg,#34485aeb,#111a26f5);border:1px solid #b5cbe285;box-shadow:inset 0 1px 3px #dcefff55,0 6px 20px #0005}#back span{font-size:29px;line-height:1;margin:0}#liquid-frame{z-index:5;opacity:0;transition:opacity .28s ease}#liquid-frame.ready{opacity:1}#loading-world{position:fixed;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,#293e5066,#050a12b3);color:#e7f2ff;font-size:13px;letter-spacing:.13em;text-align:center}#loading-world[hidden]{display:none}#loading-world span{padding:18px 24px;border-radius:24px;border:1px solid #aec5df55;background:#101b28d9;box-shadow:inset 0 1px 3px #e6f4ff4a} @media(prefers-reduced-motion:reduce){#liquid-frame{transition:none}}
 </style></head>
 <body>
-<iframe id="player-frame" src="../docs/index.html" title="BETA · плеер, профиль и персонализация" allow="autoplay; fullscreen"></iframe>
+<iframe id="player-frame" data-src="../docs/index.html" title="BETA · плеер, профиль и персонализация" allow="autoplay; fullscreen"></iframe>
 <iframe id="liquid-frame" title="BETA · три 3D-ядра Liquid" hidden allow="autoplay; fullscreen"></iframe>
 <div id="loading-world" hidden role="status"><span>Открываем Liquid…</span></div><button id="back" type="button" hidden aria-label="Вернуться на главный экран"><span aria-hidden="true">‹</span> На главную</button>
 <script>
@@ -30,6 +30,10 @@
    },true);
   }catch(e){console.error('BETA integration',e)}
  });
+ const version=new URL(location.href).searchParams.get('v')||'20261203-r2';
+ const playerURL=new URL(player.dataset.src,location.href);
+ playerURL.searchParams.set('v',version);
+ player.src=playerURL.href;
  window.__betaIntegration=()=>({screen:liquid.hidden?'player':'liquid',playerReady:!!player.contentWindow?.__betaPlayerDebug,liquidReady:!!liquid.contentWindow?.__betaV40,selected:!!localStorage.getItem('beta.liquid.selection.v1')});
 })();
 </script></body></html>

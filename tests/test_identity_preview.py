@@ -86,7 +86,17 @@ class IdentityPreviewQA(unittest.TestCase):
     def test_studio_presets_and_groups(self):
         p=self.page
         expect(p.locator('.id-stage')).to_be_visible()
-        expect(p.locator('[data-action="id-studio-category"]')).to_have_count(6)
+        expect(p.locator('[data-action="id-studio-category"]')).to_have_count(7)
+        home=p.locator('[data-studio-category="home"]')
+        expect(home).to_be_hidden()
+        p.locator('[data-action="id-studio-category"][data-category="home"]').click()
+        expect(home).to_be_visible()
+        expect(home.locator('[data-kind="orb"]').first).to_be_visible()
+        expect(home.locator('[data-kind="layout"]').first).to_be_visible()
+        expect(p.locator('[data-studio-category="material"]').first).to_be_hidden()
+        expect(p.locator('.id-stage')).to_be_visible()
+        p.locator('[data-action="id-studio-category"][data-category="material"]').click()
+        expect(home).to_be_hidden()
         p.locator('[data-action="id-studio-preset"][data-preset="deep"]').click()
         expect(p.locator('html')).to_have_attribute('data-theme','deep')
         p.wait_for_function("document.documentElement.style.getPropertyValue('--id-glass')==='0.96'")
@@ -94,40 +104,6 @@ class IdentityPreviewQA(unittest.TestCase):
         expect(p.locator('[data-action="id-studio-category"][aria-pressed=true]')).to_have_count(1)
         expect(p.locator('[data-id-setting="idNav"]')).to_be_attached()
         expect(p.locator('[data-studio-category="material"]').first).to_be_hidden()
-
-    def test_slider_live_draft_on_next_frames(self):
-        p=self.page
-        p.locator('[data-action="id-studio-category"][data-category="type"]').click()
-        slider=p.locator('[data-id-setting="idScale"]')
-        shell=slider.locator('..')
-        shell.scroll_into_view_if_needed()
-        box=shell.locator('.id-rail').bounding_box()
-        y=box['y']+box['height']/2
-        initial=slider.input_value()
-        p.mouse.move(box['x']+box['width']*.3,y)
-        p.mouse.down()
-        p.mouse.move(box['x']+box['width']*.8,y)
-        result=p.evaluate("""async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return document.documentElement.style.getPropertyValue('--id-font')}""")
-        # Fractional CSS pixels may be rounded by the browser's pointer events.
-        # Require the live draft near the target and an identical committed value.
-        draft=round(float(result)*100)
-        self.assertLessEqual(abs(draft-118),1)
-        expect(slider).to_have_value(initial)
-        p.mouse.up()
-        expect(slider).to_have_value(str(draft))
-
-    def test_live_slider_thumb_edge_tap_does_not_jump(self):
-        p=self.page
-        p.locator('[data-action="id-studio-category"][data-category="motion"]').click()
-        slider=p.locator('[data-id-setting="idDuration"]')
-        shell=slider.locator('..')
-        shell.scroll_into_view_if_needed()
-        initial=slider.input_value()
-        for side in (2, -2):
-            box=shell.locator('.id-knob').bounding_box()
-            x=box['x']+(side if side>0 else box['width']+side)
-            p.mouse.click(x,box['y']+box['height']/2)
-            expect(slider).to_have_value(initial)
 
     def test_slider_pointer_commit_and_vertical_cancel(self):
         p=self.page
@@ -205,7 +181,7 @@ class IdentityPreviewQA(unittest.TestCase):
 
     def test_discover_and_layout_preferences(self):
         p=self.page
-        p.locator('[data-action="id-studio-category"][data-category="material"]').click()
+        p.locator('[data-action="id-studio-category"][data-category="home"]').click()
         p.locator('[data-action="ux-choice"][data-kind="layout"][data-value="list"]').click()
         expect(p.locator('html')).to_have_attribute('data-ux-layout','list')
         p.locator('[data-action="ux-choice"][data-kind="orb"][data-value="nebula"]').click()
@@ -228,7 +204,7 @@ class IdentityPreviewQA(unittest.TestCase):
             p.locator('[data-id-setting="idScale"]').evaluate("(el)=>{el.value=125;el.dispatchEvent(new Event('input',{bubbles:true}))}")
             p.locator('[data-id-setting="idRadius"]').evaluate("(el)=>{el.value=32;el.dispatchEvent(new Event('input',{bubbles:true}))}")
             p.wait_for_function("document.documentElement.style.getPropertyValue('--id-font')==='1.25'")
-            p.locator('[data-action="id-studio-category"][data-category="material"]').click()
+            p.locator('[data-action="id-studio-category"][data-category="home"]').click()
             group=p.locator('.setting-group:has(.ux-choices)')
             expect(group).to_be_visible()
             self.assertTrue(group.evaluate("""el=>{const r=el.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth+1 && [...el.querySelectorAll('.ux-choices button,[data-action=ux-orb-upload]')].every(b=>{const t=b.getBoundingClientRect();return t.left>=r.left && t.right<=r.right+1})}"""))
@@ -256,12 +232,24 @@ class IdentityPreviewQA(unittest.TestCase):
 
     def test_signature_filter_sheet_and_orb(self):
         p=self.page
-        p.locator('[data-action="id-studio-category"][data-category="material"]').click()
+        p.locator('[data-action="id-studio-category"][data-category="home"]').click()
+        p.evaluate("""()=>{
+            const original=WebGLRenderingContext.prototype.drawArrays;
+            WebGLRenderingContext.prototype.drawArrays=function(...args){
+                original.apply(this,args);
+                const host=this.canvas.parentElement;
+                if(host?.classList.contains('hero-orb')){
+                    const pixel=new Uint8Array(4);
+                    this.readPixels(Math.floor(this.drawingBufferWidth/2),Math.floor(this.drawingBufferHeight/2),1,1,this.RGBA,this.UNSIGNED_BYTE,pixel);
+                    host.dataset.testCenterAlpha=String(pixel[3]);
+                }
+            };
+        }""")
         p.locator('[data-action="ux-choice"][data-kind="orb"][data-value="mercury"]').click()
         p.locator('#bottomnav [data-view="home"]').click()
-        canvas=p.locator('.sig-orb-canvas')
+        canvas=p.locator('.hero-orb .sig-orb-canvas')
         expect(canvas).to_be_visible()
-        p.wait_for_function("""()=>{let c=document.querySelector('.sig-orb-canvas');return c&&c.getContext('2d').getImageData(320,320,1,1).data[3]===255}""")
+        p.wait_for_function("""()=>{const h=document.querySelector('.hero-orb'),c=h?.querySelector('canvas');if(!c)return false;if(h.dataset.orbRenderer==='webgl')return h.dataset.testCenterAlpha==='255';if(h.dataset.orbRenderer!=='cpu-fallback')return false;return c.getContext('2d').getImageData(Math.floor(c.width/2),Math.floor(c.height/2),1,1).data[3]===255}""")
         p.get_by_role('button',name='Смотреть больше').click()
         p.get_by_role('button',name='Жанр: Все жанры').click()
         expect(p.locator('#id-choice-sheet')).to_be_visible()
@@ -307,3 +295,139 @@ class IdentityPreviewQA(unittest.TestCase):
         p.mouse.up()
         expect(slider).to_have_value(initial)
         self.assertEqual(root,p.evaluate("document.documentElement.style.getPropertyValue('--id-font')"))
+
+    def test_profile_swipe_rejects_replaced_touch(self):
+        p=self.page
+        p.emulate_media(reduced_motion='reduce')
+        p.locator('#main').evaluate("""el=>{
+            const target=el.querySelector('.id-tabs');
+            const touch=(id,x)=>new Touch({identifier:id,target,clientX:x,clientY:180});
+            const emit=(type,touches,changedTouches)=>target.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,touches,changedTouches}));
+            const first=touch(1,280),other=touch(2,100);
+            emit('touchstart',[first],[first]);
+            emit('touchmove',[other],[other]);
+            emit('touchend',[],[touch(1,100)]);
+        }""")
+        expect(p.locator('.id-tabs [data-tab="personal"]')).to_have_attribute('aria-pressed','true')
+        self.assertEqual(p.locator('#main > .id-swipe-layer').count(),0)
+
+    def test_signature_orb_webgl_geometry(self):
+        p=self.page
+        p.emulate_media(reduced_motion='reduce')
+        result=p.evaluate("""async()=>{
+            const host=document.createElement('div');
+            Object.assign(host.style,{width:'240px',height:'240px',position:'fixed',top:'0',left:'0',zIndex:'99999'});
+            document.body.append(host);
+            const probe=document.createElement('canvas').getContext('webgl');
+            if(!probe){host.remove();return {available:false}}
+            probe.getExtension('WEBGL_lose_context')?.loseContext();
+            const original=WebGLRenderingContext.prototype.drawArrays;
+            const samples={};
+            let kind='';
+            WebGLRenderingContext.prototype.drawArrays=function(...args){
+                original.apply(this,args);
+                if(this.canvas.parentElement!==host)return;
+                const w=this.drawingBufferWidth,h=this.drawingBufferHeight,buf=new Uint8Array(w*h*4);
+                this.readPixels(0,0,w,h,this.RGBA,this.UNSIGNED_BYTE,buf);
+                let opaque=0;for(let i=3;i<buf.length;i+=4)if(buf[i]>0)opaque++;
+                samples[kind]={coverage:opaque/(w*h),corner:buf[3],error:this.getError()};
+            };
+            try{
+                for(const k of ['mercury','obsidian','crystal','nebula','aurora','signature','custom']){
+                    kind=k;window.BetaSignatureOrb.mount(host,k,'');
+                    if(host.dataset.orbRenderer!=='webgl')return {available:true,failed:k};
+                    for(let i=0;i<60&&!samples[k];i++)await new Promise(r=>requestAnimationFrame(r));
+                    if(!samples[k])return {available:true,failed:k};
+                }
+                return {available:true,samples};
+            }finally{host.remove();WebGLRenderingContext.prototype.drawArrays=original}
+        }""")
+        if not result['available']:
+            self.skipTest('WebGL unavailable in this browser')
+        self.assertNotIn('failed',result)
+        samples=result['samples']
+        for material,sample in samples.items():
+            self.assertGreater(sample['coverage'],0.03,material)
+            self.assertLess(sample['coverage'],0.8,material)
+            self.assertEqual(sample['corner'],0,material)
+            self.assertEqual(sample['error'],0,material)
+        self.assertLess(samples['aurora']['coverage'],samples['mercury']['coverage'])
+
+    def test_preview_version_reaches_player_and_renderer(self):
+        p=self.page
+        p.goto(self.base+'/app/index.html?v=qa-version')
+        p.wait_for_function('window.__betaIntegration && window.__betaIntegration().playerReady')
+        self.assertIn('v=qa-version',p.locator('#player-frame').get_attribute('src'))
+        script=p.frame_locator('#player-frame').locator('script[src*="signature-orb.js"]')
+        self.assertIn('?v=',script.get_attribute('src'))
+
+    def test_profile_indicator_moves_before_touch_release(self):
+        p=self.page
+        p.emulate_media(reduced_motion='no-preference')
+        p.locator('#main').evaluate("""el=>{
+            const target=el.querySelector('.id-tabs');
+            const t=x=>new Touch({identifier:1,target,clientX:x,clientY:180});
+            const emit=(type,touches,changedTouches)=>target.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,touches,changedTouches}));
+            emit('touchstart',[t(280)],[t(280)]);
+            emit('touchmove',[t(180)],[t(180)]);
+        }""")
+        p.wait_for_function("""()=>{const i=document.querySelector('.id-tab-indicator');return i.style.transform.includes('translateX')&&parseFloat(i.style.transform.split('(')[1])>100}""")
+        expect(p.locator('.id-tabs [data-tab="personal"]')).to_have_attribute('aria-pressed','true')
+        p.locator('#main').evaluate("""el=>{const target=el.querySelector('.id-tabs');target.dispatchEvent(new TouchEvent('touchend',{bubbles:true,cancelable:true,touches:[],changedTouches:[new Touch({identifier:1,target,clientX:180,clientY:180})]}))}""")
+        expect(p.locator('.id-tabs [data-tab="import"]')).to_have_attribute('aria-pressed','true')
+
+    def test_profile_transition_has_two_moving_pages(self):
+        p=self.page
+        p.emulate_media(reduced_motion='no-preference')
+        result=p.evaluate("""()=>{
+            const root=document.querySelector('#main');
+            document.querySelector('.id-tabs [data-tab="import"]').click();
+            const old=root.querySelector('.id-swipe-outgoing');
+            const incoming=root.querySelector('.id-swipe-layer:not(.id-swipe-outgoing)');
+            const moving=node=>!!node&&node.getAnimations().some(a=>a.effect.getKeyframes().some(k=>String(k.transform||'').includes('translate3d')));
+            return {old:moving(old),incoming:moving(incoming),inert:old?.inert===true};
+        }""")
+        self.assertEqual(result,{'old':True,'incoming':True,'inert':True})
+        expect(p.locator('.id-tabs [data-tab="import"]')).to_have_attribute('aria-pressed','true')
+        expect(p.locator('.id-swipe-outgoing')).to_have_count(0)
+
+    def test_slider_live_draft_on_next_frames(self):
+        p=self.page
+        p.locator('[data-action="id-studio-category"][data-category="type"]').click()
+        slider=p.locator('[data-id-setting="idScale"]')
+        shell=slider.locator('..')
+        shell.scroll_into_view_if_needed()
+        box=shell.locator('.id-rail').bounding_box()
+        y=box['y']+box['height']/2
+        initial=slider.input_value()
+        p.mouse.move(box['x']+box['width']*.3,y)
+        p.mouse.down()
+        p.mouse.move(box['x']+box['width']*.8,y)
+        result=p.evaluate("""async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return document.documentElement.style.getPropertyValue('--id-font')}""")
+        # Fractional CSS pixels may be rounded by the browser's pointer events.
+        # Require the live draft near the target and an identical committed value.
+        draft=round(float(result)*100)
+        self.assertLessEqual(abs(draft-118),1)
+        expect(slider).to_have_value(initial)
+        p.mouse.up()
+        expect(slider).to_have_value(str(draft))
+
+    def test_live_slider_thumb_edge_tap_does_not_jump(self):
+        p=self.page
+        p.locator('[data-action="id-studio-category"][data-category="motion"]').click()
+        slider=p.locator('[data-id-setting="idDuration"]')
+        shell=slider.locator('..')
+        shell.scroll_into_view_if_needed()
+        initial=slider.input_value()
+        for side in (2, -2):
+            box=shell.locator('.id-knob').bounding_box()
+            x=box['x']+(side if side>0 else box['width']+side)
+            p.mouse.click(x,box['y']+box['height']/2)
+            expect(slider).to_have_value(initial)
+
+    def test_light_slider_thumb_is_round(self):
+        p=self.page
+        p.locator('[data-action="id-studio-category"][data-category="type"]').click()
+        knob=p.locator('[data-id-setting="idScale"]').locator('..').locator('.id-knob')
+        shape=knob.evaluate("el=>{const s=getComputedStyle(el);return {w:el.offsetWidth,h:el.offsetHeight,r:s.borderTopLeftRadius,overflow:s.overflow}}")
+        self.assertEqual(shape,{'w':22,'h':22,'r':'50%','overflow':'hidden'})
