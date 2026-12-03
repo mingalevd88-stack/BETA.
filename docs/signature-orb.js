@@ -3,7 +3,7 @@
    No dependency, animation loop, network requests or WebGL context. */
 (() => {
  'use strict';
- const cache=new Map(),N=640;
+ const cache=new Map(),mounts=new WeakMap(),N=640;
  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
  const mix=(a,b,t)=>a+(b-a)*t;
  const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
@@ -139,8 +139,11 @@
    vec3 ro=vec3(uv,2.6),rd=vec3(0.,0.,-1.);
    ro.xz=rot(time*.23)*ro.xz;rd.xz=rot(time*.23)*rd.xz;
    ro.yz=rot(.22)*ro.yz;rd.yz=rot(.22)*rd.yz;
-   float t=0.;vec3 p=ro;bool hit=false;
-   for(int i=0;i<76;i++){p=ro+rd*t;float d=shell(p);if(d<.0025){hit=true;break;}t+=max(.002,d*.58);if(t>4.)break;}
+   // All existing materials fit inside this conservative bounding sphere.
+   float chord2=.96*.96-dot(uv,uv);
+   if(chord2<=0.){gl_FragColor=vec4(0.);return;}
+   float reach=sqrt(chord2),t=2.6-reach,limit=2.6+reach;vec3 p=ro;bool hit=false;
+   for(int i=0;i<76;i++){p=ro+rd*t;float d=shell(p);if(d<.0025){hit=true;break;}t+=max(.002,d*.58);if(t>limit)break;}
    if(!hit){gl_FragColor=vec4(0.);return;}
    vec3 n=norm(p),v=-rd;
    float fr=pow(1.-clamp(dot(n,v),0.,1.),4.);
@@ -204,30 +207,43 @@
    gl.uniform1i(gl.getUniformLocation(program,'photo'),0);
    let dirty=true,frame=0,last=-100,elapsed=0,stopped=false,visible=true;
    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-   const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;dirty=true}):null;
-   const cleanup=()=>{if(stopped)return;stopped=true;cancelAnimationFrame(frame);observer?.disconnect();gl.deleteTexture(tex);gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext()};
-   if(kind==='custom'&&src){const image=new Image();image.onload=()=>{if(stopped)return;gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);gl.uniform1i(hp,1);dirty=true};image.src=src}
+   const active=()=>canvas.isConnected&&visible&&!document.hidden&&!host.closest('.id-swipe-outgoing');
+   const schedule=()=>{if(!stopped&&!frame&&active()&&(dirty||!reduced.matches))frame=requestAnimationFrame(draw)};
+   const wake=()=>{dirty=true;last=-100;if(!active()&&frame){cancelAnimationFrame(frame);frame=0}schedule()};
+   const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;wake()}):null;
+   const resize=typeof ResizeObserver==='function'?new ResizeObserver(wake):null;
+   const lifecycle=new MutationObserver(()=>{if(!canvas.isConnected){cleanup();return}if(!active()&&frame){cancelAnimationFrame(frame);frame=0}else schedule()});
+   const cleanup=()=>{if(stopped)return;stopped=true;cancelAnimationFrame(frame);frame=0;observer?.disconnect();resize?.disconnect();lifecycle.disconnect();document.removeEventListener('visibilitychange',wake);window.removeEventListener('resize',wake);reduced.removeEventListener?.('change',wake);gl.deleteTexture(tex);gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();if(mounts.get(host)?.canvas===canvas)mounts.delete(host)};
+   if(kind==='custom'&&src){const image=new Image();image.onload=()=>{if(stopped)return;gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);gl.uniform1i(hp,1);wake()};image.src=src}
    host.replaceChildren(canvas);host.dataset.orbRenderer='webgl';
-   observer?.observe(host);
+   mounts.set(host,{kind,src,canvas,cleanup});
+   observer?.observe(host);resize?.observe(host);
+   lifecycle.observe(document.documentElement,{childList:true,subtree:true});
+   document.addEventListener('visibilitychange',wake);window.addEventListener('resize',wake);reduced.addEventListener?.('change',wake);
    function draw(now){
-     if(!canvas.isConnected){cleanup();return}
-     if(visible&&!document.hidden&&!host.closest('.id-swipe-outgoing')&&(dirty||(!reduced.matches&&now-last>=33))){
+     frame=0;if(!canvas.isConnected){cleanup();return}if(!active())return;
+     if(dirty||(!reduced.matches&&now-last>=33)){
        const size=Math.max(128,Math.min(384,Math.round((host.clientWidth||220)*Math.min(devicePixelRatio||1,1.5))));
        if(canvas.width!==size||canvas.height!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size);}
-       if(!reduced.matches)elapsed+=Math.min(.05,Math.max(0,(now-last)/1000));
+       if(!reduced.matches&&last>=0)elapsed+=Math.min(.05,Math.max(0,(now-last)/1000));
        gl.uniform2f(res,size,size);gl.uniform1f(tm,elapsed);gl.drawArrays(gl.TRIANGLES,0,3);dirty=false;last=now;
      }
-     frame=requestAnimationFrame(draw);
+     schedule();
    }
-   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();if(!stopped){cleanup();delete host.dataset.sigOrb;mount(host,kind,src,true)}},{once:true});
-   frame=requestAnimationFrame(draw);return true;
+   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();if(!stopped&&canvas.isConnected&&mounts.get(host)?.canvas===canvas){cleanup();mount(host,kind,src,true)}},{once:true});
+   schedule();return true;
  }
 
  function mount(host,kind,src,forceCPU=false){
-  if(!host||kind==='original')return;
-  const token=kind+'|'+(kind==='custom'?src:'');
-  if(host.dataset.sigOrb===token.slice(0,24)&&host.querySelector('canvas')&&kind!=='custom')return;
+  if(!host)return;
+  src=kind==='custom'?(src||''):'';
+  const previous=mounts.get(host);
+  if(!forceCPU&&previous?.kind===kind&&previous.src===src&&previous.canvas.parentNode===host)return;
+  previous?.cleanup();
+  if(kind==='original'){if(previous?.canvas.parentNode===host)previous.canvas.remove();delete host.dataset.sigOrb;delete host.dataset.orbRenderer;return}
+  const token=kind+'|'+src;
   host.dataset.sigOrb=token.slice(0,24);if(!forceCPU&&mountGPU(host,kind,src))return;host.dataset.orbRenderer='cpu-fallback';const canvas=document.createElement('canvas');canvas.className='sig-orb-canvas';canvas.width=canvas.height=N;canvas.setAttribute('aria-hidden','true');host.replaceChildren(canvas);
+  mounts.set(host,{kind,src,canvas,cleanup:()=>{if(mounts.get(host)?.canvas===canvas)mounts.delete(host)}});
   if(!cache.has(token)){if(cache.size>7)cache.clear();cache.set(token,make(kind,src));}
   cache.get(token).then(img=>{if(canvas.isConnected)canvas.getContext('2d').drawImage(img,0,0)}).catch(()=>{host.style.background='var(--ux-sphere)'});
  }

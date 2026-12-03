@@ -431,3 +431,27 @@ class IdentityPreviewQA(unittest.TestCase):
         knob=p.locator('[data-id-setting="idScale"]').locator('..').locator('.id-knob')
         shape=knob.evaluate("el=>{const s=getComputedStyle(el);return {w:el.offsetWidth,h:el.offsetHeight,r:s.borderTopLeftRadius,overflow:s.overflow}}")
         self.assertEqual(shape,{'w':22,'h':22,'r':'50%','overflow':'hidden'})
+
+    def test_orb_reuses_identical_custom_mount_and_stops_removed_renderer(self):
+        p=self.page
+        p.emulate_media(reduced_motion='reduce')
+        result=p.evaluate("""async()=>{
+            const host=document.createElement('div');
+            Object.assign(host.style,{width:'200px',height:'200px',position:'fixed',top:'0',left:'0'});
+            document.body.append(host);
+            const api=window.BetaSignatureOrb;
+            const source='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9ZkAAAAASUVORK5CYII=';
+            api.mount(host,'custom',source);
+            const first=host.querySelector('canvas');
+            api.mount(host,'custom',source);
+            const reused=host.querySelector('canvas')===first;
+            const gpu=host.dataset.orbRenderer==='webgl';
+            const gl=gpu?first.getContext('webgl'):null;
+            api.mount(host,'obsidian','');
+            const replaced=first!==host.querySelector('canvas');
+            await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+            const released=!gpu||gl.isContextLost();
+            host.remove();
+            return {reused,replaced,released};
+        }""")
+        self.assertEqual(result,{'reused':True,'replaced':True,'released':True})
