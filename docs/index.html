@@ -865,17 +865,20 @@ document.addEventListener('keydown',e=>{const t=e.target;if(idDialog.open)return
 let idSwitchProfileTab;
 {
  const main=$('#main'), tabs=['profile','personal','import'];
- let gesture=null, suppressClickUntil=0, settling=false;
+ let gesture=null, suppressClickUntil=0, settling=false, finishTransition=null;
  const excluded='input,textarea,select,[contenteditable],[role="slider"],.id-slider';
- const panels=()=>{const t=main.querySelector('.id-tabs');if(!t)return [];const existing=main.querySelector(':scope > .id-swipe-layer');if(existing)return [existing];const nodes=Array.from(main.children).slice(Array.from(main.children).indexOf(t)+1);if(!nodes.length)return [];const layer=document.createElement('div');layer.className='id-swipe-layer';t.after(layer);for(const n of nodes)layer.append(n);return [layer]};
+ const panels=()=>{const t=main.querySelector('.id-tabs');if(!t)return [];const existing=main.querySelector(':scope > .id-swipe-layer:not(.id-swipe-outgoing)');if(existing)return [existing];const nodes=Array.from(main.children).slice(Array.from(main.children).indexOf(t)+1);if(!nodes.length)return [];const layer=document.createElement('div');layer.className='id-swipe-layer';t.after(layer);for(const n of nodes)layer.append(n);return [layer]};
+ const unwrap=n=>{if(n?.parentNode===main&&n.classList.contains('id-swipe-layer')&&!n.classList.contains('id-swipe-outgoing'))n.replaceWith(...n.childNodes)};
+ const finishActive=()=>{if(finishTransition)finishTransition()};
  const indicatorPosition=g=>Math.max(0,Math.min(2,tabs.indexOf(g.tab)-(g.offset||0)/Math.max(1,main.clientWidth)))*100;
  const flush=g=>{if(g.frame){cancelAnimationFrame(g.frame);g.frame=0}for(const n of g.nodes)n.style.translate=(g.offset||0)+'px 0';if(g.indicator){g.indicator.style.transition='none';g.indicator.style.transform='translateX('+indicatorPosition(g)+'%)'}};
  const paint=g=>{if(!g.frame)g.frame=requestAnimationFrame(()=>{g.frame=0;flush(g)})};
  const reset=g=>{if(g.frame)cancelAnimationFrame(g.frame);g.frame=0;for(const n of g.nodes){n.style.translate='';n.style.willChange=''}if(g.indicator){g.indicator.style.transform='';g.indicator.style.transition='';g.indicator.style.willChange=''}};
  function slideTo(next,g=null){
-  if(settling||next===profileTab||!tabs.includes(next)||state.view!=='settings')return;
+  if(!tabs.includes(next)||state.view!=='settings')return;
+  finishActive();if(next===profileTab)return;
   const previous=profileTab, motion=idMotionEnabled(), dir=tabs.indexOf(next)>tabs.indexOf(previous)?1:-1;
-  if(!motion){if(g)reset(g);profileTab=next;renderPage();return}
+  if(!motion){if(g){reset(g);g.nodes.forEach(unwrap)}profileTab=next;renderPage();return}
   settling=true;
   const old=panels()[0], indicator=main.querySelector('.id-tab-indicator');
   if(!old){settling=false;profileTab=next;renderPage();return}
@@ -897,7 +900,8 @@ let idSwitchProfileTab;
   const a=[old.animate([{transform:'translate3d('+offset+'px,0,0)'},{transform:'translate3d('+(-dir*width)+'px,0,0)'}],options),
    incoming.animate([{transform:'translate3d('+(dir*width+offset)+'px,0,0)'},{transform:'translate3d(0,0,0)'}],options)];
   if(indicator){indicator.style.transition='none';a.push(indicator.animate([{transform:'translateX('+indicatorStart+'%)'},{transform:'translateX('+tabs.indexOf(next)*100+'%)'}],options))}
-  Promise.allSettled(a.map(x=>x.finished)).then(()=>{old.remove();a.forEach(x=>x.cancel());incoming.style.willChange='';if(indicator)indicator.style.transition='';settling=false});
+  let done=false;const finish=()=>{if(done)return;done=true;old.remove();a.forEach(x=>x.cancel());incoming.style.willChange='';unwrap(incoming);if(indicator)indicator.style.transition='';if(finishTransition===finish){finishTransition=null;settling=false}};
+  finishTransition=finish;Promise.allSettled(a.map(x=>x.finished)).then(finish);
  }
  idSwitchProfileTab=next=>slideTo(next);
  function settle(g,next){
@@ -908,18 +912,20 @@ let idSwitchProfileTab;
   const options={duration:160,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'};
   const animations=motion?g.nodes.map(n=>n.animate([{translate:(g.offset||0)+'px 0'},{translate:'0px 0'}],options)):[];
   if(motion&&g.indicator)animations.push(g.indicator.animate([{transform:'translateX('+indicatorPosition(g)+'%)'},{transform:'translateX('+tabs.indexOf(g.tab)*100+'%)'}],options));
-  Promise.allSettled(animations.map(a=>a.finished)).then(()=>{animations.forEach(a=>a.cancel());reset(g);settling=false});
+  let done=false;const finish=()=>{if(done)return;done=true;animations.forEach(a=>a.cancel());reset(g);g.nodes.forEach(unwrap);if(finishTransition===finish){finishTransition=null;settling=false}};
+  finishTransition=finish;Promise.allSettled(animations.map(a=>a.finished)).then(finish);
  }
  main.addEventListener('touchstart',e=>{
-  if(gesture){reset(gesture);gesture=null}
-  if(settling||state.view!=='settings'||e.touches.length!==1||e.target.closest(excluded))return;
+  if(gesture){reset(gesture);gesture.nodes.forEach(unwrap);gesture=null}
+  if(state.view!=='settings'||e.touches.length!==1||e.target.closest(excluded))return;
+  finishActive();
   const t=e.touches[0];if(t.clientX<20||t.clientX>innerWidth-20)return;
   gesture={id:t.identifier,x:t.clientX,y:t.clientY,tab:profileTab,axis:null,nodes:[],dx:0,offset:0};
  },{passive:true});
  main.addEventListener('touchmove',e=>{
   const g=gesture;if(!g)return;
-  if(e.touches.length!==1||state.view!=='settings'||profileTab!==g.tab){reset(g);gesture=null;return}
-  const t=e.touches[0];if(t.identifier!==g.id){reset(g);gesture=null;return}const dx=t.clientX-g.x,dy=t.clientY-g.y;
+  if(e.touches.length!==1||state.view!=='settings'||profileTab!==g.tab){reset(g);g.nodes.forEach(unwrap);gesture=null;return}
+  const t=e.touches[0];if(t.identifier!==g.id){reset(g);g.nodes.forEach(unwrap);gesture=null;return}const dx=t.clientX-g.x,dy=t.clientY-g.y;
   if(!g.axis&&Math.max(Math.abs(dx),Math.abs(dy))>10){
    if(Math.abs(dx)>Math.abs(dy)*1.25){g.axis='x';g.indicator=main.querySelector('.id-tab-indicator');if(g.indicator)g.indicator.style.willChange='transform';g.nodes=panels();for(const n of g.nodes)n.style.willChange='translate';}
    else if(Math.abs(dy)>=Math.abs(dx)){gesture=null;return}
@@ -934,8 +940,8 @@ let idSwitchProfileTab;
  main.addEventListener('touchcancel',()=>{const g=gesture;gesture=null;if(g)settle(g,null)},{passive:true});
  main.addEventListener('touchend',e=>{
   const g=gesture;gesture=null;if(!g)return;
-  if(g.axis!=='x'||state.view!=='settings'||profileTab!==g.tab||e.touches.length){reset(g);return}
-  const t=Array.from(e.changedTouches).find(t=>t.identifier===g.id);if(!t){reset(g);return}
+  if(g.axis!=='x'||state.view!=='settings'||profileTab!==g.tab||e.touches.length){reset(g);g.nodes.forEach(unwrap);return}
+  const t=Array.from(e.changedTouches).find(t=>t.identifier===g.id);if(!t){reset(g);g.nodes.forEach(unwrap);return}
   g.dx=t.clientX-g.x;
   const next=Math.abs(g.dx)>=55?tabs[tabs.indexOf(g.tab)+(g.dx<0?1:-1)]:null;
   suppressClickUntil=performance.now()+450;settle(g,next);
