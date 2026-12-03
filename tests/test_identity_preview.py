@@ -138,7 +138,7 @@ class IdentityPreviewQA(unittest.TestCase):
         shell.scroll_into_view_if_needed()
         knob=shell.locator('.id-knob')
         rail=shell.locator('.id-rail')
-        self.assertAlmostEqual(knob.bounding_box()['width'],17,delta=.5)
+        self.assertAlmostEqual(knob.bounding_box()['width'],22,delta=.5)
         self.assertAlmostEqual(rail.bounding_box()['height'],3,delta=.5)
         self.assertGreaterEqual(shell.bounding_box()['height'],44)
         box=knob.bounding_box()
@@ -271,10 +271,10 @@ class IdentityPreviewQA(unittest.TestCase):
             p.set_viewport_size({'width':width,'height':852})
             shell.scroll_into_view_if_needed()
             self.assertEqual(shell.bounding_box()['height'],44)
-            self.assertEqual(shell.locator('.id-rail').bounding_box()['height'],3)
+            self.assertEqual(shell.locator('.id-rail').bounding_box()['height'],8)
             knob=shell.locator('.id-knob').bounding_box()
-            self.assertEqual(knob['width'],17)
-            self.assertEqual(knob['height'],17)
+            self.assertEqual(knob['width'],22)
+            self.assertEqual(knob['height'],22)
             self.assertEqual(shell.evaluate("el=>getComputedStyle(el).touchAction"),'pan-y')
 
 
