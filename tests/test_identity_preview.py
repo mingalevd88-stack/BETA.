@@ -455,3 +455,32 @@ class IdentityPreviewQA(unittest.TestCase):
             return {reused,replaced,released};
         }""")
         self.assertEqual(result,{'reused':True,'replaced':True,'released':True})
+
+    def test_orb_resumes_after_outgoing_class_removed(self):
+        p=self.page
+        result=p.evaluate("""async()=>{
+            const wrapper=document.createElement('div'),host=document.createElement('div');
+            Object.assign(wrapper.style,{position:'fixed',top:'0',left:'0',width:'128px',height:'128px'});
+            Object.assign(host.style,{width:'128px',height:'128px'});
+            wrapper.append(host);document.body.append(wrapper);
+            try{
+                window.BetaSignatureOrb.mount(host,'obsidian','');
+                if(host.dataset.orbRenderer!=='webgl')return 'fallback';
+                const gl=host.querySelector('canvas').getContext('webgl');
+                let draws=0;const draw=gl.drawArrays.bind(gl);
+                gl.drawArrays=(...args)=>{draws++;return draw(...args)};
+                const wait=ms=>new Promise(r=>setTimeout(r,ms));
+                await wait(180);
+                wrapper.classList.add('id-swipe-outgoing');
+                await wait(180);
+                const paused=draws;
+                await wait(180);
+                if(draws!==paused)return 'not paused';
+                wrapper.classList.remove('id-swipe-outgoing');
+                await wait(250);
+                return draws>paused?'resumed':'stalled';
+            }finally{wrapper.remove()}
+        }""")
+        if result=='fallback':
+            self.skipTest('WebGL unavailable')
+        self.assertEqual(result,'resumed')

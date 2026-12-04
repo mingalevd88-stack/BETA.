@@ -219,6 +219,8 @@
    mounts.set(host,{kind,src,canvas,cleanup});
    observer?.observe(host);resize?.observe(host);
    lifecycle.observe(document.documentElement,{childList:true,subtree:true});
+   // Swipe state changes on ancestors can occur without a DOM insertion or intersection change.
+   for(let node=host;node&&node!==document.documentElement;node=node.parentElement)lifecycle.observe(node,{attributes:true,attributeFilter:['class']});
    document.addEventListener('visibilitychange',wake);window.addEventListener('resize',wake);reduced.addEventListener?.('change',wake);
    function draw(now){
      frame=0;if(!canvas.isConnected){cleanup();return}if(!active())return;
