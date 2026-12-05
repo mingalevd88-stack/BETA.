@@ -578,9 +578,13 @@ class IdentityPreviewQA(unittest.TestCase):
                     if(g.getImageData(320,320,1,1).data[3]>200)break;
                     await new Promise(r=>requestAnimationFrame(r));
                 }
-                return [180,320,560].map(x=>Array.from(g.getImageData(x,320,1,1).data));
+                // At longitude +/-60 degrees, u is 1/3 or 2/3. Sample farther out,
+                // at +/-70 degrees, safely inside the outer texture thirds.
+                return [51,320,589].map(x=>Array.from(g.getImageData(x,320,1,1).data));
             }finally{host.remove()}
         }""")
-        self.assertGreater(result[1][3],200)
+        for pixel in result:
+            self.assertGreater(pixel[3],200)
+        self.assertGreater(result[0][0],result[0][2])
         self.assertGreater(result[1][2],result[1][0])
         self.assertGreater(result[2][1],result[2][2])
