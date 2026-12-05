@@ -525,3 +525,38 @@ class IdentityPreviewQA(unittest.TestCase):
         if result is None:
             self.skipTest('WebGL unavailable')
         self.assertEqual(result,[64,32])
+
+    def test_mercury_is_brighter_than_obsidian_gpu(self):
+        p=self.page
+        p.emulate_media(reduced_motion='reduce')
+        result=p.evaluate("""async()=>{
+            const host=document.createElement('div');
+            Object.assign(host.style,{width:'128px',height:'128px',position:'fixed',top:'0',left:'0'});
+            document.body.append(host);
+            const proto=WebGLRenderingContext.prototype, original=proto.drawArrays;
+            let sample=null;
+            proto.drawArrays=function(...args){
+                original.apply(this,args);
+                if(this.canvas!==host.querySelector('canvas'))return;
+                const pixels=new Uint8Array(this.drawingBufferWidth*this.drawingBufferHeight*4);
+                this.readPixels(0,0,this.drawingBufferWidth,this.drawingBufferHeight,this.RGBA,this.UNSIGNED_BYTE,pixels);
+                let sum=0,count=0;
+                for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]>200){sum+=(pixels[i]+pixels[i+1]+pixels[i+2])/3;count++}
+                sample=count?sum/count:0;
+            };
+            try{
+                const values={};
+                for(const kind of ['mercury','obsidian']){
+                    sample=null;window.BetaSignatureOrb.mount(host,kind,'');
+                    if(host.dataset.orbRenderer!=='webgl')return null;
+                    for(let i=0;i<120&&sample===null;i++)await new Promise(r=>requestAnimationFrame(r));
+                    values[kind]=sample;
+                }
+                return values;
+            }finally{proto.drawArrays=original;host.remove()}
+        }""")
+        if result is None:
+            self.skipTest('WebGL unavailable')
+        self.assertIsNotNone(result['mercury'])
+        self.assertIsNotNone(result['obsidian'])
+        self.assertGreater(result['mercury'],result['obsidian']+35)

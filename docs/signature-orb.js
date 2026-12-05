@@ -8,8 +8,8 @@
  const mix=(a,b,t)=>a+(b-a)*t;
  const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
  const materials={
- mercury:{base:[48,65,84],light:[228,241,255],deep:[5,9,16],shine:1},
- obsidian:{base:[28,28,44],light:[175,166,224],deep:[3,4,9],shine:.8},
+ mercury:{base:[145,151,159],light:[244,247,250],deep:[65,70,78],shine:1},
+ obsidian:{base:[8,9,12],light:[145,151,160],deep:[1,2,3],shine:.55},
  crystal:{base:[66,128,172],light:[220,249,255],deep:[8,27,51],shine:.92},
  nebula:{base:[67,46,127],light:[220,184,255],deep:[8,12,39],shine:.76},
  aurora:{base:[122,81,35],light:[255,232,174],deep:[25,12,7],shine:.92},
@@ -91,10 +91,10 @@
  }
  float shell(vec3 p){
    float r=length(p);vec3 n=p/max(r,.001);
-   if(material==0) return r-.77-.055*sin(n.x*5.+n.z*3.)*cos(n.y*6.-n.z*3.)-.025*sin(n.z*9.+n.y*4.);
+   if(material==0) return r-.77-.038*sin(n.x*4.+n.z*2.)*cos(n.y*4.-n.z*3.)-.018*sin(n.z*7.+n.y*3.);
    if(material==1){
      // Carve real concave cavities from a subtly irregular volcanic glass body.
-     float body=r-.79-.018*noise(n*7.);
+     float body=r-.79-.009*noise(n*7.);
      vec3 q=p-vec3(.58,.42,.71);q.xy=rot(.55)*q.xy;
      float a=(length(q/vec3(.46,.29,.51))-1.)*.29;
      q=p-vec3(-.65,.18,.58);q.yz=rot(-.5)*q.yz;
@@ -102,7 +102,11 @@
      q=p-vec3(.12,-.78,.40);q.xy=rot(.4)*q.xy;
      float c=(length(q/vec3(.37,.45,.31))-1.)*.31;
      float facet=dot(p,normalize(vec3(.8,-.4,-.65)))-.73;
-     return max(max(body,facet),-min(a,min(b,c)));
+     q=p-vec3(.36,-.35,-.73);q.xy=rot(-.6)*q.xy;
+     float d=(length(q/vec3(.24,.38,.28))-1.)*.24;
+     q=p-vec3(-.25,.78,-.29);q.yz=rot(.4)*q.yz;
+     float e=(length(q/vec3(.27,.29,.20))-1.)*.20;
+     return max(max(body,facet),-min(min(a,b),min(c,min(d,e))));
    }
    if(material==2){
      float fac=max(max(abs(n.x+n.y),abs(n.x-n.y)),max(abs(n.z+n.y),abs(n.z-n.y)))*.7071;
@@ -156,10 +160,17 @@
    vec3 reflected=env(reflect(rd,n));
    float diffuse=max(0.,dot(n,normalize(vec3(-.5,.7,.9))));
    vec3 col=reflected*vec3(.85,.96,1.08);
+   if(material==0){
+     // Silver liquid metal: broad neutral studio bounce, with dark reflected flags.
+     vec3 direction=reflect(rd,n);
+     float flag=smoothstep(.18,.42,abs(direction.y+.12+direction.x*.32));
+     float bounce=.30+.65*flag+.25*smoothstep(-.4,.75,direction.y);
+     col=vec3(bounce)+reflected*vec3(.98,1.,1.02)*1.3;
+   }
    if(material==1){
      float ao=clamp(shell(p+n*.09)/.09,.12,1.);
      // Black dielectric with silver grazing reflection, not a diffuse grey plastic.
-     col=reflected*(.16+.84*fr)*(.50+.50*ao)+vec3(.005,.007,.012)*diffuse;
+     col=reflected*(.035+.45*fr)*(.40+.60*ao)+vec3(.003,.004,.006)*diffuse;
    }
    if(material==2 || material==3 || (material==6&&length(p)<.44)){
      float radius=material==6?.42:.77;
