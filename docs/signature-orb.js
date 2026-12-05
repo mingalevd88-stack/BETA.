@@ -143,9 +143,15 @@
    float chord2=.96*.96-dot(uv,uv);
    if(chord2<=0.){gl_FragColor=vec4(0.);return;}
    float reach=sqrt(chord2),t=2.6-reach,limit=2.6+reach;vec3 p=ro;bool hit=false;
-   for(int i=0;i<76;i++){p=ro+rd*t;float d=shell(p);if(d<.0025){hit=true;break;}t+=max(.002,d*.58);if(t>limit)break;}
+   if(material==3 || material==5){
+     // Exact intersection for undeformed spheres; no iterative marching required.
+     float sphereChord=.77*.77-dot(uv,uv);
+     if(sphereChord>=0.){p=ro+rd*(2.6-sqrt(sphereChord));hit=true;}
+   }else{
+     for(int i=0;i<76;i++){p=ro+rd*t;float d=shell(p);if(d<.0025){hit=true;break;}t+=max(.002,d*.58);if(t>limit)break;}
+   }
    if(!hit){gl_FragColor=vec4(0.);return;}
-   vec3 n=norm(p),v=-rd;
+   vec3 n=(material==3 || material==5)?normalize(p):norm(p),v=-rd;
    float fr=pow(1.-clamp(dot(n,v),0.,1.),4.);
    vec3 reflected=env(reflect(rd,n));
    float diffuse=max(0.,dot(n,normalize(vec3(-.5,.7,.9))));
