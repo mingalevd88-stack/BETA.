@@ -484,3 +484,21 @@ class IdentityPreviewQA(unittest.TestCase):
         if result=='fallback':
             self.skipTest('WebGL unavailable')
         self.assertEqual(result,'resumed')
+
+    def test_slider_fill_keeps_unscaled_rounded_caps(self):
+        p=self.page
+        p.locator('[data-action="id-studio-category"][data-category="material"]').click()
+        shell=p.locator('[data-setting="glow"]').locator('..')
+        shell.scroll_into_view_if_needed()
+        rail=shell.locator('.id-rail')
+        fill=shell.locator('.id-fill')
+        for width in (320,393,430):
+            p.set_viewport_size({'width':width,'height':852})
+            shell.scroll_into_view_if_needed()
+            box=rail.bounding_box()
+            y=box['y']+box['height']/2
+            for fraction in (.14,1):
+                p.mouse.click(box['x']+box['width']*fraction,y)
+                p.wait_for_function("""f=>{const rail=document.querySelector('[data-setting="glow"]').parentElement.querySelector('.id-rail');const fill=rail.querySelector('.id-fill');return Math.abs(fill.getBoundingClientRect().width/rail.getBoundingClientRect().width-f)<.025}""",arg=fraction)
+                self.assertEqual(fill.evaluate("el=>getComputedStyle(el).transform"),'none')
+                self.assertEqual(fill.evaluate("el=>getComputedStyle(el).borderTopLeftRadius"),'999px')
