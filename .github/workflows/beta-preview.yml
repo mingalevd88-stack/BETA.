@@ -1,0 +1,96 @@
+name: BETA Preview
+on:
+  push:
+    branches: [beta-integration-unified-20261127]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: beta-pages-preview
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/beta-integration-unified-20261127'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m unittest discover -s tests -v
+      - name: Package exact checked-out integration commit
+        run: |
+          set -eu
+          mkdir -p _site
+          cp -R app docs _site/
+          printf '%s\n' '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./app/index.html"><title>BETA</title></head><body><a href="./app/index.html">Открыть BETA</a></body></html>' > _site/index.html
+          printf '{"sha":"%s","branch":"beta-integration-unified-20261127"}\n' "$GITHUB_SHA" > _site/build.json
+          touch _site/.nojekyll
+          test -s _site/app/index.html
+          test -s _site/app/liquid.html
+          test -s _site/docs/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Verify live SHA and mobile navigation
+        env:
+          PREVIEW_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.request
+          from playwright.sync_api import sync_playwright, expect
+          base = os.environ['PREVIEW_URL'].rstrip('/')
+          sha = os.environ['GITHUB_SHA']
+          for attempt in range(12):
+              try:
+                  req = urllib.request.Request(base + '/build.json?sha=' + sha, headers={'Cache-Control':'no-cache'})
+                  with urllib.request.urlopen(req, timeout=10) as response:
+                      assert json.load(response)['sha'] == sha
+                  break
+              except Exception:
+                  if attempt == 11:
+                      raise
+                  time.sleep(5)
+          with sync_playwright() as pw:
+              browser = pw.chromium.launch(args=['--enable-unsafe-swiftshader'])
+              page = browser.new_page(viewport={'width':393,'height':852}, is_mobile=True, has_touch=True)
+              page.set_default_timeout(15000)
+              response = page.goto(base + '/app/index.html', wait_until='domcontentloaded')
+              assert response and response.ok
+              page.wait_for_function('window.__betaIntegration && window.__betaIntegration().playerReady')
+              player = page.frame_locator('#player-frame')
+              player.locator('[data-action="nav"][data-view="settings"]:visible').first.click()
+              player.locator('[data-action="id-profile-tab"][data-tab="personal"]').click()
+              expect(player.locator('.id-stage')).to_be_visible()
+              player.locator('[data-action="nav"][data-view="home"]:visible').first.click()
+              player.locator('[data-action="beta-open-world"]:visible').first.click()
+              page.wait_for_function('window.__betaIntegration().liquidReady')
+              expect(page.locator('#liquid-frame')).to_be_visible()
+              page.locator('#back').click()
+              expect(page.locator('#player-frame')).to_be_visible()
+              browser.close()
+          print('Verified preview:', base + '/app/index.html', 'SHA:', sha)
+          PY
