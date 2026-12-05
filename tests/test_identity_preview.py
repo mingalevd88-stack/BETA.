@@ -560,3 +560,27 @@ class IdentityPreviewQA(unittest.TestCase):
         self.assertIsNotNone(result['mercury'])
         self.assertIsNotNone(result['obsidian'])
         self.assertGreater(result['mercury'],result['obsidian']+35)
+
+    def test_custom_cpu_fallback_preserves_full_photo_uv(self):
+        p=self.page
+        result=p.evaluate("""async()=>{
+            const host=document.createElement('div');
+            document.body.append(host);
+            const source=document.createElement('canvas');source.width=300;source.height=100;
+            const ctx=source.getContext('2d');
+            ctx.fillStyle='#ff0000';ctx.fillRect(0,0,100,100);
+            ctx.fillStyle='#0000ff';ctx.fillRect(100,0,100,100);
+            ctx.fillStyle='#00ff00';ctx.fillRect(200,0,100,100);
+            try{
+                window.BetaSignatureOrb.mount(host,'custom',source.toDataURL(),true);
+                const canvas=host.querySelector('canvas'),g=canvas.getContext('2d');
+                for(let i=0;i<240;i++){
+                    if(g.getImageData(320,320,1,1).data[3]>200)break;
+                    await new Promise(r=>requestAnimationFrame(r));
+                }
+                return [180,320,560].map(x=>Array.from(g.getImageData(x,320,1,1).data));
+            }finally{host.remove()}
+        }""")
+        self.assertGreater(result[1][3],200)
+        self.assertGreater(result[1][2],result[1][0])
+        self.assertGreater(result[2][1],result[2][2])

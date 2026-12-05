@@ -18,8 +18,8 @@
   if(!src)return null;
   const image=new Image();image.src=src;await image.decode();
   const cv=document.createElement('canvas');cv.width=1024;cv.height=1024;
-  const g=cv.getContext('2d',{willReadFrequently:true});const s=Math.min(image.width,image.height);
-  g.drawImage(image,(image.width-s)/2,(image.height-s)/2,s,s,0,0,1024,1024);
+  const g=cv.getContext('2d',{willReadFrequently:true});
+  g.drawImage(image,0,0,1024,1024);
   return g.getImageData(0,0,1024,1024).data;
  }
  // Material-specific surface relief in object space, not screen-space swirls.
@@ -58,7 +58,7 @@
    const cloud=clamp(.5+.28*Math.sin(nx*8+ny*5+nz*7)+.19*Math.sin(nx*17-ny*11+nz*13));
    const rim=Math.exp(-Math.pow((nz-.13)/.13,2))*(.30+.7*clamp(-ny*.6+nx*.24+.42));
    let texture=null;
-   if(photo){const u=clamp(.5+Math.atan2(nx,nz)/Math.PI),v=clamp(.5+Math.asin(clamp(ny,-1,1))/Math.PI);const p=(Math.round(v*1023)*1024+Math.round(u*1023))*4;texture=[photo[p],photo[p+1],photo[p+2]];}
+   if(photo){const u=clamp(.5+Math.atan2(nx,nz)/(2*Math.PI)),v=clamp(.5+Math.asin(clamp(ny,-1,1))/Math.PI);const p=(Math.round(v*1023)*1024+Math.round(u*1023))*4;texture=[photo[p],photo[p+1],photo[p+2]];}
    const dust=kind==='nebula'&&Math.sin(nx*917+ny*673)*Math.sin(nx*431-ny*129)>.982?45:0;
    for(let k=0;k<3;k++){
     let val;
