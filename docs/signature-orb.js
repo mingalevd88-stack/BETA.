@@ -143,9 +143,15 @@
    float chord2=.96*.96-dot(uv,uv);
    if(chord2<=0.){gl_FragColor=vec4(0.);return;}
    float reach=sqrt(chord2),t=2.6-reach,limit=2.6+reach;vec3 p=ro;bool hit=false;
-   for(int i=0;i<76;i++){p=ro+rd*t;float d=shell(p);if(d<.0025){hit=true;break;}t+=max(.002,d*.58);if(t>limit)break;}
+   if(material==3 || material==5){
+     // Exact intersection for undeformed spheres; no iterative marching required.
+     float sphereChord=.77*.77-dot(uv,uv);
+     if(sphereChord>=0.){p=ro+rd*(2.6-sqrt(sphereChord));hit=true;}
+   }else{
+     for(int i=0;i<76;i++){p=ro+rd*t;float d=shell(p);if(d<.0025){hit=true;break;}t+=max(.002,d*.58);if(t>limit)break;}
+   }
    if(!hit){gl_FragColor=vec4(0.);return;}
-   vec3 n=norm(p),v=-rd;
+   vec3 n=(material==3 || material==5)?normalize(p):norm(p),v=-rd;
    float fr=pow(1.-clamp(dot(n,v),0.,1.),4.);
    vec3 reflected=env(reflect(rd,n));
    float diffuse=max(0.,dot(n,normalize(vec3(-.5,.7,.9))));
@@ -214,7 +220,7 @@
    const resize=typeof ResizeObserver==='function'?new ResizeObserver(wake):null;
    const lifecycle=new MutationObserver(()=>{if(!canvas.isConnected){cleanup();return}if(!active()&&frame){cancelAnimationFrame(frame);frame=0}else schedule()});
    const cleanup=()=>{if(stopped)return;stopped=true;cancelAnimationFrame(frame);frame=0;observer?.disconnect();resize?.disconnect();lifecycle.disconnect();document.removeEventListener('visibilitychange',wake);window.removeEventListener('resize',wake);reduced.removeEventListener?.('change',wake);gl.deleteTexture(tex);gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();if(mounts.get(host)?.canvas===canvas)mounts.delete(host)};
-   if(kind==='custom'&&src){const image=new Image();image.onload=()=>{if(stopped)return;gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);gl.uniform1i(hp,1);wake()};image.src=src}
+   if(kind==='custom'&&src){const image=new Image();image.onload=()=>{if(stopped)return;gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);const limit=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE));const scale=Math.min(1,limit/Math.max(image.naturalWidth,image.naturalHeight));let source=image;if(scale<1){source=document.createElement('canvas');source.width=Math.max(1,Math.floor(image.naturalWidth*scale));source.height=Math.max(1,Math.floor(image.naturalHeight*scale));const ctx=source.getContext('2d');if(!ctx)return;ctx.drawImage(image,0,0,source.width,source.height)}gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);if(gl.getError()===gl.NO_ERROR){gl.uniform1i(hp,1);wake()}};image.src=src}
    host.replaceChildren(canvas);host.dataset.orbRenderer='webgl';
    mounts.set(host,{kind,src,canvas,cleanup});
    observer?.observe(host);resize?.observe(host);

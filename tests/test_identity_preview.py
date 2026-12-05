@@ -502,3 +502,26 @@ class IdentityPreviewQA(unittest.TestCase):
                 p.wait_for_function("""f=>{const rail=document.querySelector('[data-setting="glow"]').parentElement.querySelector('.id-rail');const fill=rail.querySelector('.id-fill');return Math.abs(fill.getBoundingClientRect().width/rail.getBoundingClientRect().width-f)<.025}""",arg=fraction)
                 self.assertEqual(fill.evaluate("el=>getComputedStyle(el).transform"),'none')
                 self.assertEqual(fill.evaluate("el=>getComputedStyle(el).borderTopLeftRadius"),'999px')
+
+    def test_custom_orb_texture_respects_gpu_limit(self):
+        p=self.page
+        result=p.evaluate("""async()=>{
+            const host=document.createElement('div');
+            Object.assign(host.style,{width:'128px',height:'128px',position:'fixed',top:'0',left:'0'});
+            document.body.append(host);
+            const proto=WebGLRenderingContext.prototype, upload=proto.texImage2D, get=proto.getParameter;
+            const source=document.createElement('canvas');source.width=256;source.height=128;
+            source.getContext('2d').fillRect(0,0,256,128);
+            let dimensions=null;
+            proto.getParameter=function(key){return key===this.MAX_TEXTURE_SIZE?64:get.call(this,key)};
+            proto.texImage2D=function(...args){if(args.length===6){dimensions=[args[5].width,args[5].height]}return upload.apply(this,args)};
+            try{
+                window.BetaSignatureOrb.mount(host,'custom',source.toDataURL());
+                if(host.dataset.orbRenderer!=='webgl')return null;
+                for(let i=0;i<120&&!dimensions;i++)await new Promise(r=>requestAnimationFrame(r));
+                return dimensions||[];
+            }finally{proto.texImage2D=upload;proto.getParameter=get;host.remove()}
+        }""")
+        if result is None:
+            self.skipTest('WebGL unavailable')
+        self.assertEqual(result,[64,32])
