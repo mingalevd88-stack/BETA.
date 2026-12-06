@@ -89,24 +89,39 @@
    vec2 q=vec2(length(p.xz)-r,p.y);
    return (length(q/vec2(w,h))-1.0)*min(w,h);
  }
+ float smoothUnion(float a,float b,float k){
+   float h=clamp(.5+.5*(b-a)/k,0.,1.);
+   return mix(b,a,h)-k*h*(1.-h);
+ }
+ float mercuryField(vec3 p){
+   vec3 q=p;
+   q.xy=rot(.42+.23*sin(time*.45))*q.xy;
+   q.yz=rot(.24*sin(time*.37))*q.yz;
+   q.y+=.045*sin(q.x*5.+time*.7);
+   float a=length((q-vec3(-.25,.25,.02))/vec3(.46,.35,.55))-.98;
+   float b=length((q-vec3(.28,-.29,-.05))/vec3(.37,.32,.49))-.98;
+   float c=torus(q-vec3(.04,-.04,.02),.60,.115,.095);
+   float d=smoothUnion(smoothUnion(a*.35,b*.32,.085),c,.075);
+   return max(d,length(p)-.81);
+ }
+ vec2 stoneCells(vec3 p){
+   vec3 cell=floor(p),f=fract(p);float first=10.,second=10.;
+   for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){
+     vec3 o=vec3(float(x),float(y),float(z)),id=cell+o;
+     vec3 h=fract(sin(vec3(dot(id,vec3(127.1,311.7,74.7)),dot(id,vec3(269.5,183.3,246.1)),dot(id,vec3(113.5,271.9,124.6))))*43758.5453);
+     vec3 v=o+.15+.7*h-f;float d=dot(v,v);
+     if(d<first){second=first;first=d;}else second=min(second,d);
+   }
+   return vec2(sqrt(first),sqrt(second)-sqrt(first));
+ }
  float shell(vec3 p){
    float r=length(p);vec3 n=p/max(r,.001);
-   if(material==0) return r-.77-.038*sin(n.x*4.+n.z*2.)*cos(n.y*4.-n.z*3.)-.018*sin(n.z*7.+n.y*3.);
+   if(material==0) return mercuryField(p);
    if(material==1){
-     // Carve real concave cavities from a subtly irregular volcanic glass body.
-     float body=r-.79-.009*noise(n*7.);
-     vec3 q=p-vec3(.58,.42,.71);q.xy=rot(.55)*q.xy;
-     float a=(length(q/vec3(.46,.29,.51))-1.)*.29;
-     q=p-vec3(-.65,.18,.58);q.yz=rot(-.5)*q.yz;
-     float b=(length(q/vec3(.42,.33,.43))-1.)*.33;
-     q=p-vec3(.12,-.78,.40);q.xy=rot(.4)*q.xy;
-     float c=(length(q/vec3(.37,.45,.31))-1.)*.31;
-     float facet=dot(p,normalize(vec3(.8,-.4,-.65)))-.73;
-     q=p-vec3(.36,-.35,-.73);q.xy=rot(-.6)*q.xy;
-     float d=(length(q/vec3(.24,.38,.28))-1.)*.24;
-     q=p-vec3(-.25,.78,-.29);q.yz=rot(.4)*q.yz;
-     float e=(length(q/vec3(.27,.29,.20))-1.)*.20;
-     return max(max(body,facet),-min(min(a,b),min(c,min(d,e))));
+     vec2 cells=stoneCells(n*2.7+.12*sin(n.zxy*9.));
+     float crack=1.-smoothstep(.012,.085,cells.y);
+     float facets=max(abs(dot(n,normalize(vec3(.8,.3,.5)))),max(abs(dot(n,normalize(vec3(-.2,.9,.4)))),abs(dot(n,normalize(vec3(.4,-.3,.85))))));
+     return r-(.80-.10*facets-.085*crack-.055*cells.x);
    }
    if(material==2){
      float fac=max(max(abs(n.x+n.y),abs(n.x-n.y)),max(abs(n.z+n.y),abs(n.z-n.y)))*.7071;
@@ -164,13 +179,16 @@
      // Silver liquid metal: broad neutral studio bounce, with dark reflected flags.
      vec3 direction=reflect(rd,n);
      float flag=smoothstep(.18,.42,abs(direction.y+.12+direction.x*.32));
-     float bounce=.30+.65*flag+.25*smoothstep(-.4,.75,direction.y);
+     float bounce=.035+.75*flag+.18*smoothstep(-.4,.75,direction.y);
      col=vec3(bounce)+reflected*vec3(.98,1.,1.02)*1.3;
    }
    if(material==1){
      float ao=clamp(shell(p+n*.09)/.09,.12,1.);
      // Black dielectric with silver grazing reflection, not a diffuse grey plastic.
-     col=reflected*(.035+.45*fr)*(.40+.60*ao)+vec3(.003,.004,.006)*diffuse;
+     vec2 cells=stoneCells(normalize(p)*2.7+.12*sin(normalize(p).zxy*9.));
+     float seam=1.-smoothstep(.008,.045,cells.y);
+     float heat=.12+.88*pow(.5+.5*sin(p.x*7.+p.y*9.+p.z*5.),4.);
+     col=reflected*(.12+.55*fr)*(.40+.60*ao)+vec3(.003,.004,.006)*diffuse+vec3(2.4,.20,.015)*seam*heat;
    }
    if(material==2 || material==3 || (material==6&&length(p)<.44)){
      float radius=material==6?.42:.77;

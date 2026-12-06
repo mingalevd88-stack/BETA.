@@ -351,7 +351,9 @@ class IdentityPreviewQA(unittest.TestCase):
             self.assertLess(sample['coverage'],0.8,material)
             self.assertEqual(sample['corner'],0,material)
             self.assertEqual(sample['error'],0,material)
-        self.assertLess(samples['aurora']['coverage'],samples['mercury']['coverage'])
+        # Both open materials must cover less area than the solid Custom sphere.
+        for material in ('aurora', 'mercury'):
+            self.assertLess(samples[material]['coverage'], samples['custom']['coverage'], material)
 
     def test_preview_version_reaches_player_and_renderer(self):
         p=self.page
@@ -620,3 +622,40 @@ class IdentityPreviewQA(unittest.TestCase):
             self.skipTest('WebGL unavailable')
         self.assertGreaterEqual(result,30)
         self.assertLessEqual(result,32)
+
+    def test_mercury_reference_has_open_volume(self):
+        p=self.page
+        p.emulate_media(reduced_motion='reduce')
+        result=p.evaluate("""async()=>{
+            const host=document.createElement('div');
+            Object.assign(host.style,{width:'128px',height:'128px',position:'fixed',top:'0',left:'0'});
+            document.body.append(host);
+            const proto=WebGLRenderingContext.prototype,original=proto.drawArrays;
+            let sample=null;
+            proto.drawArrays=function(...args){
+                original.apply(this,args);
+                if(this.canvas!==host.querySelector('canvas'))return;
+                const w=this.drawingBufferWidth,h=this.drawingBufferHeight;
+                const pixels=new Uint8Array(w*h*4);
+                this.readPixels(0,0,w,h,this.RGBA,this.UNSIGNED_BYTE,pixels);
+                let holes=0,solid=0,outside=0;
+                for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+                    const r=Math.hypot((x+.5-w/2)*2.15/h,(y+.5-h/2)*2.15/h);
+                    const a=pixels[(y*w+x)*4+3];
+                    if(r<.70){if(a===0)holes++;else solid++}
+                    if(r>.83&&a>0)outside++;
+                }
+                sample={holes,solid,outside};
+            };
+            try{
+                window.BetaSignatureOrb.mount(host,'mercury','');
+                if(host.dataset.orbRenderer!=='webgl')return null;
+                for(let i=0;i<120&&sample===null;i++)await new Promise(r=>requestAnimationFrame(r));
+                return sample;
+            }finally{proto.drawArrays=original;host.remove()}
+        }""")
+        if result is None:
+            self.skipTest('WebGL unavailable')
+        self.assertGreater(result['holes'],10)
+        self.assertGreater(result['solid'],100)
+        self.assertEqual(result['outside'],0)
