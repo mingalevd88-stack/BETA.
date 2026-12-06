@@ -351,7 +351,9 @@ class IdentityPreviewQA(unittest.TestCase):
             self.assertLess(sample['coverage'],0.8,material)
             self.assertEqual(sample['corner'],0,material)
             self.assertEqual(sample['error'],0,material)
-        self.assertLess(samples['aurora']['coverage'],samples['mercury']['coverage'])
+        # Both open materials must cover less area than the solid Custom sphere.
+        for material in ('aurora', 'mercury'):
+            self.assertLess(samples[material]['coverage'], samples['custom']['coverage'], material)
 
     def test_preview_version_reaches_player_and_renderer(self):
         p=self.page
