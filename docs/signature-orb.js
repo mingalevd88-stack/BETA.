@@ -156,7 +156,9 @@
  void main(){
    vec2 uv=(gl_FragCoord.xy-.5*resolution)/resolution.y*2.15;
    vec3 ro=vec3(uv,2.6),rd=vec3(0.,0.,-1.);
-   ro.xz=rot(time*.23)*ro.xz;rd.xz=rot(time*.23)*rd.xz;
+   // Mercury deforms in object space; other materials retain turntable rotation.
+   float spin=material==0?0.:time*.23;
+   ro.xz=rot(spin)*ro.xz;rd.xz=rot(spin)*rd.xz;
    ro.yz=rot(.22)*ro.yz;rd.yz=rot(.22)*rd.yz;
    // All existing materials fit inside this conservative bounding sphere.
    float chord2=.96*.96-dot(uv,uv);
