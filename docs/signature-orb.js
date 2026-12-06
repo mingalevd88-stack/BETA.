@@ -8,8 +8,8 @@
  const mix=(a,b,t)=>a+(b-a)*t;
  const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
  const materials={
- mercury:{base:[48,65,84],light:[228,241,255],deep:[5,9,16],shine:1},
- obsidian:{base:[28,28,44],light:[175,166,224],deep:[3,4,9],shine:.8},
+ mercury:{base:[145,151,159],light:[244,247,250],deep:[65,70,78],shine:1},
+ obsidian:{base:[8,9,12],light:[145,151,160],deep:[1,2,3],shine:.55},
  crystal:{base:[66,128,172],light:[220,249,255],deep:[8,27,51],shine:.92},
  nebula:{base:[67,46,127],light:[220,184,255],deep:[8,12,39],shine:.76},
  aurora:{base:[122,81,35],light:[255,232,174],deep:[25,12,7],shine:.92},
@@ -18,8 +18,8 @@
   if(!src)return null;
   const image=new Image();image.src=src;await image.decode();
   const cv=document.createElement('canvas');cv.width=1024;cv.height=1024;
-  const g=cv.getContext('2d',{willReadFrequently:true});const s=Math.min(image.width,image.height);
-  g.drawImage(image,(image.width-s)/2,(image.height-s)/2,s,s,0,0,1024,1024);
+  const g=cv.getContext('2d',{willReadFrequently:true});
+  g.drawImage(image,0,0,1024,1024);
   return g.getImageData(0,0,1024,1024).data;
  }
  // Material-specific surface relief in object space, not screen-space swirls.
@@ -58,7 +58,7 @@
    const cloud=clamp(.5+.28*Math.sin(nx*8+ny*5+nz*7)+.19*Math.sin(nx*17-ny*11+nz*13));
    const rim=Math.exp(-Math.pow((nz-.13)/.13,2))*(.30+.7*clamp(-ny*.6+nx*.24+.42));
    let texture=null;
-   if(photo){const u=clamp(.5+Math.atan2(nx,nz)/Math.PI),v=clamp(.5+Math.asin(clamp(ny,-1,1))/Math.PI);const p=(Math.round(v*1023)*1024+Math.round(u*1023))*4;texture=[photo[p],photo[p+1],photo[p+2]];}
+   if(photo){const u=clamp(.5+Math.atan2(nx,nz)/(2*Math.PI)),v=clamp(.5+Math.asin(clamp(ny,-1,1))/Math.PI);const p=(Math.round(v*1023)*1024+Math.round(u*1023))*4;texture=[photo[p],photo[p+1],photo[p+2]];}
    const dust=kind==='nebula'&&Math.sin(nx*917+ny*673)*Math.sin(nx*431-ny*129)>.982?45:0;
    for(let k=0;k<3;k++){
     let val;
@@ -91,10 +91,10 @@
  }
  float shell(vec3 p){
    float r=length(p);vec3 n=p/max(r,.001);
-   if(material==0) return r-.77-.055*sin(n.x*5.+n.z*3.)*cos(n.y*6.-n.z*3.)-.025*sin(n.z*9.+n.y*4.);
+   if(material==0) return r-.77-.038*sin(n.x*4.+n.z*2.)*cos(n.y*4.-n.z*3.)-.018*sin(n.z*7.+n.y*3.);
    if(material==1){
      // Carve real concave cavities from a subtly irregular volcanic glass body.
-     float body=r-.79-.018*noise(n*7.);
+     float body=r-.79-.009*noise(n*7.);
      vec3 q=p-vec3(.58,.42,.71);q.xy=rot(.55)*q.xy;
      float a=(length(q/vec3(.46,.29,.51))-1.)*.29;
      q=p-vec3(-.65,.18,.58);q.yz=rot(-.5)*q.yz;
@@ -102,7 +102,11 @@
      q=p-vec3(.12,-.78,.40);q.xy=rot(.4)*q.xy;
      float c=(length(q/vec3(.37,.45,.31))-1.)*.31;
      float facet=dot(p,normalize(vec3(.8,-.4,-.65)))-.73;
-     return max(max(body,facet),-min(a,min(b,c)));
+     q=p-vec3(.36,-.35,-.73);q.xy=rot(-.6)*q.xy;
+     float d=(length(q/vec3(.24,.38,.28))-1.)*.24;
+     q=p-vec3(-.25,.78,-.29);q.yz=rot(.4)*q.yz;
+     float e=(length(q/vec3(.27,.29,.20))-1.)*.20;
+     return max(max(body,facet),-min(min(a,b),min(c,min(d,e))));
    }
    if(material==2){
      float fac=max(max(abs(n.x+n.y),abs(n.x-n.y)),max(abs(n.z+n.y),abs(n.z-n.y)))*.7071;
@@ -156,10 +160,17 @@
    vec3 reflected=env(reflect(rd,n));
    float diffuse=max(0.,dot(n,normalize(vec3(-.5,.7,.9))));
    vec3 col=reflected*vec3(.85,.96,1.08);
+   if(material==0){
+     // Silver liquid metal: broad neutral studio bounce, with dark reflected flags.
+     vec3 direction=reflect(rd,n);
+     float flag=smoothstep(.18,.42,abs(direction.y+.12+direction.x*.32));
+     float bounce=.30+.65*flag+.25*smoothstep(-.4,.75,direction.y);
+     col=vec3(bounce)+reflected*vec3(.98,1.,1.02)*1.3;
+   }
    if(material==1){
      float ao=clamp(shell(p+n*.09)/.09,.12,1.);
      // Black dielectric with silver grazing reflection, not a diffuse grey plastic.
-     col=reflected*(.16+.84*fr)*(.50+.50*ao)+vec3(.005,.007,.012)*diffuse;
+     col=reflected*(.035+.45*fr)*(.40+.60*ao)+vec3(.003,.004,.006)*diffuse;
    }
    if(material==2 || material==3 || (material==6&&length(p)<.44)){
      float radius=material==6?.42:.77;
@@ -230,10 +241,11 @@
    document.addEventListener('visibilitychange',wake);window.addEventListener('resize',wake);reduced.addEventListener?.('change',wake);
    function draw(now){
      frame=0;if(!canvas.isConnected){cleanup();return}if(!active())return;
-     if(dirty||(!reduced.matches&&now-last>=33)){
+     // Allow sub-millisecond rAF jitter around the 30 Hz target.
+     if(dirty||(!reduced.matches&&now-last>=1000/30-1)){
        const size=Math.max(128,Math.min(384,Math.round((host.clientWidth||220)*Math.min(devicePixelRatio||1,1.5))));
        if(canvas.width!==size||canvas.height!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size);}
-       if(!reduced.matches&&last>=0)elapsed+=Math.min(.05,Math.max(0,(now-last)/1000));
+       if(!reduced.matches&&last>=0)elapsed+=Math.min(.10,Math.max(0,(now-last)/1000));
        gl.uniform2f(res,size,size);gl.uniform1f(tm,elapsed);gl.drawArrays(gl.TRIANGLES,0,3);dirty=false;last=now;
      }
      schedule();

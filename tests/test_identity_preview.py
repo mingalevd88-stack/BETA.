@@ -525,3 +525,98 @@ class IdentityPreviewQA(unittest.TestCase):
         if result is None:
             self.skipTest('WebGL unavailable')
         self.assertEqual(result,[64,32])
+
+    def test_mercury_is_brighter_than_obsidian_gpu(self):
+        p=self.page
+        p.emulate_media(reduced_motion='reduce')
+        result=p.evaluate("""async()=>{
+            const host=document.createElement('div');
+            Object.assign(host.style,{width:'128px',height:'128px',position:'fixed',top:'0',left:'0'});
+            document.body.append(host);
+            const proto=WebGLRenderingContext.prototype, original=proto.drawArrays;
+            let sample=null;
+            proto.drawArrays=function(...args){
+                original.apply(this,args);
+                if(this.canvas!==host.querySelector('canvas'))return;
+                const pixels=new Uint8Array(this.drawingBufferWidth*this.drawingBufferHeight*4);
+                this.readPixels(0,0,this.drawingBufferWidth,this.drawingBufferHeight,this.RGBA,this.UNSIGNED_BYTE,pixels);
+                let sum=0,count=0;
+                for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]>200){sum+=(pixels[i]+pixels[i+1]+pixels[i+2])/3;count++}
+                sample=count?sum/count:0;
+            };
+            try{
+                const values={};
+                for(const kind of ['mercury','obsidian']){
+                    sample=null;window.BetaSignatureOrb.mount(host,kind,'');
+                    if(host.dataset.orbRenderer!=='webgl')return null;
+                    for(let i=0;i<120&&sample===null;i++)await new Promise(r=>requestAnimationFrame(r));
+                    values[kind]=sample;
+                }
+                return values;
+            }finally{proto.drawArrays=original;host.remove()}
+        }""")
+        if result is None:
+            self.skipTest('WebGL unavailable')
+        self.assertIsNotNone(result['mercury'])
+        self.assertIsNotNone(result['obsidian'])
+        self.assertGreater(result['mercury'],result['obsidian']+35)
+
+    def test_custom_cpu_fallback_preserves_full_photo_uv(self):
+        p=self.page
+        result=p.evaluate("""async()=>{
+            const host=document.createElement('div');
+            document.body.append(host);
+            const source=document.createElement('canvas');source.width=300;source.height=100;
+            const ctx=source.getContext('2d');
+            ctx.fillStyle='#ff0000';ctx.fillRect(0,0,100,100);
+            ctx.fillStyle='#0000ff';ctx.fillRect(100,0,100,100);
+            ctx.fillStyle='#00ff00';ctx.fillRect(200,0,100,100);
+            try{
+                window.BetaSignatureOrb.mount(host,'custom',source.toDataURL(),true);
+                const canvas=host.querySelector('canvas'),g=canvas.getContext('2d');
+                for(let i=0;i<240;i++){
+                    if(g.getImageData(320,320,1,1).data[3]>200)break;
+                    await new Promise(r=>requestAnimationFrame(r));
+                }
+                // At longitude +/-60 degrees, u is 1/3 or 2/3. Sample farther out,
+                // at +/-70 degrees, safely inside the outer texture thirds.
+                return [51,320,589].map(x=>Array.from(g.getImageData(x,320,1,1).data));
+            }finally{host.remove()}
+        }""")
+        for pixel in result:
+            self.assertGreater(pixel[3],200)
+        self.assertGreater(result[0][0],result[0][2])
+        self.assertGreater(result[1][2],result[1][0])
+        self.assertGreater(result[2][1],result[2][2])
+
+    def test_orb_rotation_clock_handles_frame_jitter(self):
+        p=self.page
+        p.emulate_media(reduced_motion='no-preference')
+        result=p.evaluate("""()=>{
+            const host=document.createElement('div');
+            Object.assign(host.style,{width:'128px',height:'128px',position:'fixed',top:'0',left:'0'});
+            document.body.append(host);
+            const raf=window.requestAnimationFrame,caf=window.cancelAnimationFrame;
+            let queue=new Map(),id=0,draws=0;
+            window.requestAnimationFrame=fn=>{queue.set(++id,fn);return id};
+            window.cancelAnimationFrame=i=>queue.delete(i);
+            try{
+                window.BetaSignatureOrb.mount(host,'mercury','');
+                if(host.dataset.orbRenderer!=='webgl')return null;
+                const gl=host.querySelector('canvas').getContext('webgl');
+                const draw=gl.drawArrays.bind(gl);
+                gl.drawArrays=(...args)=>{draws++;return draw(...args)};
+                for(let i=0;i<61;i++){
+                    const batch=Array.from(queue.values());queue.clear();
+                    for(const fn of batch)fn(100+i*16.4);
+                }
+                return draws;
+            }finally{
+                window.BetaSignatureOrb.mount(host,'original','');
+                window.requestAnimationFrame=raf;window.cancelAnimationFrame=caf;host.remove();
+            }
+        }""")
+        if result is None:
+            self.skipTest('WebGL unavailable')
+        self.assertGreaterEqual(result,30)
+        self.assertLessEqual(result,32)
