@@ -241,10 +241,11 @@
    document.addEventListener('visibilitychange',wake);window.addEventListener('resize',wake);reduced.addEventListener?.('change',wake);
    function draw(now){
      frame=0;if(!canvas.isConnected){cleanup();return}if(!active())return;
-     if(dirty||(!reduced.matches&&now-last>=33)){
+     // Allow sub-millisecond rAF jitter around the 30 Hz target.
+     if(dirty||(!reduced.matches&&now-last>=1000/30-1)){
        const size=Math.max(128,Math.min(384,Math.round((host.clientWidth||220)*Math.min(devicePixelRatio||1,1.5))));
        if(canvas.width!==size||canvas.height!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size);}
-       if(!reduced.matches&&last>=0)elapsed+=Math.min(.05,Math.max(0,(now-last)/1000));
+       if(!reduced.matches&&last>=0)elapsed+=Math.min(.10,Math.max(0,(now-last)/1000));
        gl.uniform2f(res,size,size);gl.uniform1f(tm,elapsed);gl.drawArrays(gl.TRIANGLES,0,3);dirty=false;last=now;
      }
      schedule();

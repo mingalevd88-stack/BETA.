@@ -588,3 +588,35 @@ class IdentityPreviewQA(unittest.TestCase):
         self.assertGreater(result[0][0],result[0][2])
         self.assertGreater(result[1][2],result[1][0])
         self.assertGreater(result[2][1],result[2][2])
+
+    def test_orb_rotation_clock_handles_frame_jitter(self):
+        p=self.page
+        p.emulate_media(reduced_motion='no-preference')
+        result=p.evaluate("""()=>{
+            const host=document.createElement('div');
+            Object.assign(host.style,{width:'128px',height:'128px',position:'fixed',top:'0',left:'0'});
+            document.body.append(host);
+            const raf=window.requestAnimationFrame,caf=window.cancelAnimationFrame;
+            let queue=new Map(),id=0,draws=0;
+            window.requestAnimationFrame=fn=>{queue.set(++id,fn);return id};
+            window.cancelAnimationFrame=i=>queue.delete(i);
+            try{
+                window.BetaSignatureOrb.mount(host,'mercury','');
+                if(host.dataset.orbRenderer!=='webgl')return null;
+                const gl=host.querySelector('canvas').getContext('webgl');
+                const draw=gl.drawArrays.bind(gl);
+                gl.drawArrays=(...args)=>{draws++;return draw(...args)};
+                for(let i=0;i<61;i++){
+                    const batch=Array.from(queue.values());queue.clear();
+                    for(const fn of batch)fn(100+i*16.4);
+                }
+                return draws;
+            }finally{
+                window.BetaSignatureOrb.mount(host,'original','');
+                window.requestAnimationFrame=raf;window.cancelAnimationFrame=caf;host.remove();
+            }
+        }""")
+        if result is None:
+            self.skipTest('WebGL unavailable')
+        self.assertGreaterEqual(result,30)
+        self.assertLessEqual(result,32)
