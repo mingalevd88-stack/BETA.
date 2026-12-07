@@ -94,15 +94,17 @@
    return mix(b,a,h)-k*h*(1.-h);
  }
  float mercuryField(vec3 p){
-   vec3 q=p;
-   q.xy=rot(.42+.23*sin(time*.45))*q.xy;
-   q.yz=rot(.24*sin(time*.37))*q.yz;
-   q.y+=.045*sin(q.x*5.+time*.7);
-   float a=length((q-vec3(-.25,.25,.02))/vec3(.46,.35,.55))-.98;
-   float b=length((q-vec3(.28,-.29,-.05))/vec3(.37,.32,.49))-.98;
-   float c=torus(q-vec3(.04,-.04,.02),.60,.115,.095);
-   float d=smoothUnion(smoothUnion(a*.35,b*.32,.085),c,.075);
-   return max(d,length(p)-.81);
+   float t=time*1.25;
+   vec3 a=vec3(.39*sin(t),.34*cos(t*.83),.24*sin(t*.71));
+   vec3 b=vec3(-.40*cos(t*.91),.36*sin(t*.77+1.8),.24*cos(t*.63));
+   vec3 c=vec3(.33*sin(t*.68+2.5),-.40*cos(t*.92),.28*sin(t*.82+1.));
+   vec3 d=vec3(.49*cos(t*.59+1.),.29*sin(t*.95),-.21*cos(t*.81));
+   vec3 q=p+.045*sin(p.yzx*6.+vec3(t,-t*.8,t*.6));
+   float u=length(q-a)-(.29+.045*sin(t*.81));
+   float v=length(q-b)-(.26+.04*cos(t*.91));
+   float w=length(q-c)-(.23+.035*sin(t*.72+2.));
+   float z=length(q-d)-(.14+.025*cos(t*.87));
+   return max(smoothUnion(smoothUnion(u,v,.16),smoothUnion(w,z,.12),.14),length(p)-.81);
  }
  vec2 stoneCells(vec3 p){
    vec3 cell=floor(p),f=fract(p);float first=10.,second=10.;
@@ -263,7 +265,7 @@
      frame=0;if(!canvas.isConnected){cleanup();return}if(!active())return;
      // Allow sub-millisecond rAF jitter around the 30 Hz target.
      if(dirty||(!reduced.matches&&now-last>=1000/30-1)){
-       const size=Math.max(128,Math.min(384,Math.round((host.clientWidth||220)*Math.min(devicePixelRatio||1,1.5))));
+       const size=Math.max(128,Math.min(kind==='mercury'?256:384,Math.round((host.clientWidth||220)*Math.min(devicePixelRatio||1,1.5))));
        if(canvas.width!==size||canvas.height!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size);}
        if(!reduced.matches&&last>=0)elapsed+=Math.min(.10,Math.max(0,(now-last)/1000));
        gl.uniform2f(res,size,size);gl.uniform1f(tm,elapsed);gl.drawArrays(gl.TRIANGLES,0,3);dirty=false;last=now;
