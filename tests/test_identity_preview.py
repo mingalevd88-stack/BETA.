@@ -659,3 +659,34 @@ class IdentityPreviewQA(unittest.TestCase):
         self.assertGreater(result['holes'],10)
         self.assertGreater(result['solid'],100)
         self.assertEqual(result['outside'],0)
+
+    def test_mercury_geometry_changes_over_time(self):
+        p=self.page
+        p.emulate_media(reduced_motion='no-preference')
+        result=p.evaluate("""async()=>{
+            const host=document.createElement('div');
+            Object.assign(host.style,{width:'128px',height:'128px',position:'fixed',top:'0',left:'0'});
+            document.body.append(host);
+            const proto=WebGLRenderingContext.prototype,original=proto.drawArrays;
+            let first=null,changed=0,frames=0;
+            proto.drawArrays=function(...args){
+                original.apply(this,args);
+                if(this.canvas!==host.querySelector('canvas'))return;
+                const w=this.drawingBufferWidth,h=this.drawingBufferHeight;
+                const pixels=new Uint8Array(w*h*4);
+                this.readPixels(0,0,w,h,this.RGBA,this.UNSIGNED_BYTE,pixels);
+                if(!first)first=pixels;
+                else {let n=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]!==first[i])n++;changed=Math.max(changed,n);}
+                frames++;
+            };
+            try{
+                window.BetaSignatureOrb.mount(host,'mercury','');
+                if(host.dataset.orbRenderer!=='webgl')return null;
+                for(let i=0;i<180&&frames<12;i++)await new Promise(r=>requestAnimationFrame(r));
+                return {frames,changed};
+            }finally{proto.drawArrays=original;host.remove()}
+        }""")
+        if result is None:
+            self.skipTest('WebGL unavailable')
+        self.assertGreaterEqual(result['frames'], 2)
+        self.assertGreater(result['changed'], 30)
