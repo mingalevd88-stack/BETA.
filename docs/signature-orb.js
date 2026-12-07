@@ -244,7 +244,7 @@
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
    gl.uniform1i(gl.getUniformLocation(program,'photo'),0);
-   let dirty=true,frame=0,last=-100,elapsed=0,stopped=false,visible=true;
+   let dirty=true,frame=0,last=-100,elapsed=0,stopped=false,visible=true,quality=1,slow=0,fast=0;
    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
    const active=()=>canvas.isConnected&&visible&&!document.hidden&&!host.closest('.id-swipe-outgoing');
    const schedule=()=>{if(!stopped&&!frame&&active()&&(dirty||!reduced.matches))frame=requestAnimationFrame(draw)};
@@ -265,7 +265,8 @@
      frame=0;if(!canvas.isConnected){cleanup();return}if(!active())return;
      // Allow sub-millisecond rAF jitter around the 30 Hz target.
      if(dirty||(!reduced.matches&&now-last>=1000/30-1)){
-       const size=Math.max(128,Math.min(kind==='mercury'?256:384,Math.round((host.clientWidth||220)*Math.min(devicePixelRatio||1,1.5))));
+       if(!dirty&&last>=0){const dt=now-last;if(dt>48){slow++;fast=0}else if(dt<39){fast++;slow=0}else{slow=0;fast=0}if(slow>=8){quality=Math.max(.55,quality*.85);slow=0}if(fast>=90){quality=Math.min(1,quality+.08);fast=0}}
+       const size=Math.max(128,Math.min(640,Math.round((host.clientWidth||220)*Math.min(devicePixelRatio||1,2.5)*quality/16)*16));
        if(canvas.width!==size||canvas.height!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size);}
        if(!reduced.matches&&last>=0)elapsed+=Math.min(.10,Math.max(0,(now-last)/1000));
        gl.uniform2f(res,size,size);gl.uniform1f(tm,elapsed);gl.drawArrays(gl.TRIANGLES,0,3);dirty=false;last=now;
