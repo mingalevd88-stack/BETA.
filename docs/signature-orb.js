@@ -269,9 +269,10 @@
      if(dirty||(!reduced.matches&&now-last>=1000/30-1)){
        if(!dirty&&last>=0){const dt=now-last;if(dt>48){slow++;fast=0}else if(dt<39){fast++;slow=0}else{slow=0;fast=0}if(slow>=8){quality=Math.max(.55,quality*.85);slow=0}if(fast>=90){quality=Math.min(1,quality+.08);fast=0}}
        const size=Math.min(limit,Math.max(128,Math.round((host.clientWidth||220)*Math.min(devicePixelRatio||1,2.5)*quality/16)*16));
-       if(canvas.width!==size||canvas.height!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size);}
+       if(canvas.width!==size||canvas.height!==size){canvas.width=canvas.height=size;}
+       gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
        if(!reduced.matches&&last>=0)elapsed+=Math.min(.10,Math.max(0,(now-last)/1000));
-       gl.uniform2f(res,size,size);gl.uniform1f(tm,elapsed);gl.drawArrays(gl.TRIANGLES,0,3);dirty=false;last=now;
+       gl.uniform2f(res,gl.drawingBufferWidth,gl.drawingBufferHeight);gl.uniform1f(tm,elapsed);gl.drawArrays(gl.TRIANGLES,0,3);dirty=false;last=now;
      }
      schedule();
    }
