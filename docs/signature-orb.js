@@ -123,7 +123,8 @@
      vec2 cells=stoneCells(n*2.7+.12*sin(n.zxy*9.));
      float crack=1.-smoothstep(.012,.085,cells.y);
      float facets=max(abs(dot(n,normalize(vec3(.8,.3,.5)))),max(abs(dot(n,normalize(vec3(-.2,.9,.4)))),abs(dot(n,normalize(vec3(.4,-.3,.85))))));
-     return r-(.80-.10*facets-.085*crack-.055*cells.x);
+     float hollow=pow(clamp(1.-cells.x,0.,1.),2.5);
+     return r-(.83-.095*facets-.035*crack-.23*hollow);
    }
    if(material==2){
      float fac=max(max(abs(n.x+n.y),abs(n.x-n.y)),max(abs(n.z+n.y),abs(n.z-n.y)))*.7071;
@@ -192,7 +193,7 @@
      vec2 cells=stoneCells(normalize(p)*2.7+.12*sin(normalize(p).zxy*9.));
      float seam=1.-smoothstep(.008,.045,cells.y);
      float heat=.12+.88*pow(.5+.5*sin(p.x*7.+p.y*9.+p.z*5.),4.);
-     col=reflected*(.12+.55*fr)*(.40+.60*ao)+vec3(.003,.004,.006)*diffuse+vec3(2.4,.20,.015)*seam*heat;
+     col=reflected*(.22+.68*fr)*(.24+.76*ao)+vec3(.001,.002,.004)*diffuse+vec3(.10,.12,.15)*seam*heat;
    }
    if(material==2 || material==3 || (material==6&&length(p)<.44)){
      float radius=material==6?.42:.77;
