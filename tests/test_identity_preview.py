@@ -690,3 +690,54 @@ class IdentityPreviewQA(unittest.TestCase):
             self.skipTest('WebGL unavailable')
         self.assertGreaterEqual(result['frames'], 2)
         self.assertGreater(result['changed'], 30)
+
+    def test_orb_respects_gpu_viewport_limit(self):
+        p=self.page
+        p.emulate_media(reduced_motion='reduce')
+        result=p.evaluate("""async()=>{
+            const host=document.createElement('div');
+            Object.assign(host.style,{width:'220px',height:'220px',position:'fixed',top:'0',left:'0'});
+            document.body.append(host);
+            const proto=WebGLRenderingContext.prototype,get=proto.getParameter;
+            proto.getParameter=function(key){
+                if(key===this.MAX_RENDERBUFFER_SIZE)return 192;
+                if(key===this.MAX_VIEWPORT_DIMS)return new Int32Array([160,192]);
+                return get.call(this,key);
+            };
+            try{
+                window.BetaSignatureOrb.mount(host,'obsidian','');
+                if(host.dataset.orbRenderer!=='webgl')return null;
+                const canvas=host.querySelector('canvas');
+                for(let i=0;i<120&&canvas.width!==160;i++)await new Promise(r=>requestAnimationFrame(r));
+                return [canvas.width,canvas.height];
+            }finally{proto.getParameter=get;window.BetaSignatureOrb.mount(host,'original','');host.remove()}
+        }""")
+        if result is None:
+            self.skipTest('WebGL unavailable')
+        self.assertEqual(result,[160,160])
+
+    def test_orb_viewport_matches_actual_drawing_buffer(self):
+        p=self.page
+        p.emulate_media(reduced_motion='reduce')
+        result=p.evaluate("""async()=>{
+            const host=document.createElement('div');
+            Object.assign(host.style,{width:'150px',height:'150px',position:'fixed',top:'0',left:'0'});
+            document.body.append(host);
+            const proto=WebGLRenderingContext.prototype,original=proto.drawArrays;
+            let sample=null;
+            proto.drawArrays=function(...args){
+                if(this.canvas===host.querySelector('canvas')){
+                    sample={viewport:Array.from(this.getParameter(this.VIEWPORT)),width:this.drawingBufferWidth,height:this.drawingBufferHeight};
+                }
+                original.apply(this,args);
+            };
+            try{
+                window.BetaSignatureOrb.mount(host,'crystal','');
+                if(host.dataset.orbRenderer!=='webgl')return null;
+                for(let i=0;i<120&&!sample;i++)await new Promise(r=>requestAnimationFrame(r));
+                return sample;
+            }finally{proto.drawArrays=original;window.BetaSignatureOrb.mount(host,'original','');host.remove()}
+        }""")
+        if result is None:
+            self.skipTest('WebGL unavailable')
+        self.assertEqual(result['viewport'],[0,0,result['width'],result['height']])

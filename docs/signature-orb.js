@@ -123,7 +123,8 @@
      vec2 cells=stoneCells(n*2.7+.12*sin(n.zxy*9.));
      float crack=1.-smoothstep(.012,.085,cells.y);
      float facets=max(abs(dot(n,normalize(vec3(.8,.3,.5)))),max(abs(dot(n,normalize(vec3(-.2,.9,.4)))),abs(dot(n,normalize(vec3(.4,-.3,.85))))));
-     return r-(.80-.10*facets-.085*crack-.055*cells.x);
+     float hollow=pow(clamp(1.-cells.x,0.,1.),2.5);
+     return r-(.83-.095*facets-.035*crack-.23*hollow);
    }
    if(material==2){
      float fac=max(max(abs(n.x+n.y),abs(n.x-n.y)),max(abs(n.z+n.y),abs(n.z-n.y)))*.7071;
@@ -192,7 +193,7 @@
      vec2 cells=stoneCells(normalize(p)*2.7+.12*sin(normalize(p).zxy*9.));
      float seam=1.-smoothstep(.008,.045,cells.y);
      float heat=.12+.88*pow(.5+.5*sin(p.x*7.+p.y*9.+p.z*5.),4.);
-     col=reflected*(.12+.55*fr)*(.40+.60*ao)+vec3(.003,.004,.006)*diffuse+vec3(2.4,.20,.015)*seam*heat;
+     col=reflected*(.22+.68*fr)*(.24+.76*ao)+vec3(.001,.002,.004)*diffuse+vec3(.10,.12,.15)*seam*heat;
    }
    if(material==2 || material==3 || (material==6&&length(p)<.44)){
      float radius=material==6?.42:.77;
@@ -244,6 +245,7 @@
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
    gl.uniform1i(gl.getUniformLocation(program,'photo'),0);
+   const limit=Math.min(640,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
    let dirty=true,frame=0,last=-100,elapsed=0,stopped=false,visible=true,quality=1,slow=0,fast=0;
    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
    const active=()=>canvas.isConnected&&visible&&!document.hidden&&!host.closest('.id-swipe-outgoing');
@@ -266,10 +268,11 @@
      // Allow sub-millisecond rAF jitter around the 30 Hz target.
      if(dirty||(!reduced.matches&&now-last>=1000/30-1)){
        if(!dirty&&last>=0){const dt=now-last;if(dt>48){slow++;fast=0}else if(dt<39){fast++;slow=0}else{slow=0;fast=0}if(slow>=8){quality=Math.max(.55,quality*.85);slow=0}if(fast>=90){quality=Math.min(1,quality+.08);fast=0}}
-       const size=Math.max(128,Math.min(640,Math.round((host.clientWidth||220)*Math.min(devicePixelRatio||1,2.5)*quality/16)*16));
-       if(canvas.width!==size||canvas.height!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size);}
+       const size=Math.min(limit,Math.max(128,Math.round((host.clientWidth||220)*Math.min(devicePixelRatio||1,2.5)*quality/16)*16));
+       if(canvas.width!==size||canvas.height!==size){canvas.width=canvas.height=size;}
+       gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
        if(!reduced.matches&&last>=0)elapsed+=Math.min(.10,Math.max(0,(now-last)/1000));
-       gl.uniform2f(res,size,size);gl.uniform1f(tm,elapsed);gl.drawArrays(gl.TRIANGLES,0,3);dirty=false;last=now;
+       gl.uniform2f(res,gl.drawingBufferWidth,gl.drawingBufferHeight);gl.uniform1f(tm,elapsed);gl.drawArrays(gl.TRIANGLES,0,3);dirty=false;last=now;
      }
      schedule();
    }
