@@ -1,0 +1,100 @@
+/* Signature 1.0: shared surfaces; all sizes are constrained by their parent. */
+:root{--sig-rim:rgba(var(--accent-rgb),.32);--sig-light:rgba(var(--accent-rgb),.65);--sig-glass:linear-gradient(155deg,rgba(170,200,230,.12),transparent 40%),linear-gradient(0deg,rgba(2,7,13,.25),transparent 60%),var(--id-glass-base);--sig-active:radial-gradient(ellipse at 50% 0%,rgba(var(--accent-rgb),.34),transparent 65%),linear-gradient(160deg,rgba(var(--accent-rgb),.18),rgba(8,15,24,.47));--sig-edge:inset 0 1px 2px #e6f4ff4a,inset 0 -1px 3px #a4d2ff30,0 6px 20px #0003}
+html .setting-group,html .id-profile,html .id-studio-cat,html .id-tabs,html .theme-card,html .id-stage,html .id-import,html #liquid-selection .import-zone{background:var(--sig-glass);border:1px solid var(--sig-rim);box-shadow:var(--sig-edge);min-width:0;max-width:100%}
+html .id-profile.has-cover{background-size:cover;background-position:center}
+html .id-studio-cat[aria-pressed=true],html .theme-card.active,html .ux-choices button[aria-pressed=true],html .id-sheet-option[aria-pressed=true]{background:var(--sig-active);border-color:var(--sig-light);box-shadow:inset 0 1px 3px #e3f3ff70,inset 0 -2px 6px #b1d6ff40,0 0 12px rgba(var(--accent-rgb),.13)}
+html .id-studio-cat,html .secondary,html .id-choice-trigger{transition:background-color var(--id-ms) ease,border-color var(--id-ms) ease,box-shadow var(--id-ms) ease,transform var(--id-press-ms) ease}
+html .setting-group h3{font-weight:650;letter-spacing:-.02em;text-transform:none}
+html .theme-image::before{inset:0;scale:none;transform:none;background-size:cover;background-position:center}
+html .theme-card[data-theme-id=clear] .theme-image::before{background-size:auto 155%;background-position:30% center}
+html .theme-card[data-theme-id=deep] .theme-image::before{background-size:auto 142%;background-position:35% center}
+html .theme-card .theme-image{aspect-ratio:1.04}
+html .id-studio-groups,html .id-studio,html .id-studio-cats,html .id-stage,html .setting-group,html .setting-row,html .id-control{min-width:0;max-width:100%;box-sizing:border-box}
+html .id-studio-groups>[hidden]{display:none!important}
+html .id-studio{grid-template-columns:minmax(0,1fr)}
+html .id-studio>*{min-width:0}
+html .id-studio-cat{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+html .id-studio-cats{grid-template-columns:repeat(3,minmax(0,1fr))}
+html .setting-row>div:first-child{min-width:0;overflow-wrap:anywhere}
+html .setting-row:has(.ux-choices){display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+html .setting-row:has(.ux-choices) .id-control{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:10px}
+html .ux-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+html .ux-choices button{min-width:0;width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center;justify-content:center;line-height:1.2;padding:10px 6px}
+html [data-action=ux-orb-upload]{width:100%;justify-content:center;white-space:normal;min-width:0}
+html .id-control>*,html .id-slider{min-width:0;max-width:100%}
+html .id-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;gap:0;overflow:hidden;isolation:isolate}
+html .id-tabs button{min-width:0;position:relative;z-index:1;white-space:normal;overflow-wrap:anywhere;line-height:1.2;padding:7px 3px}
+html .id-tab-indicator{z-index:0;background:var(--sig-active);border:1px solid var(--sig-light);box-shadow:inset 0 1px 4px #dcefff75,inset 0 -2px 7px #9dccff50;transition:none}
+html #id-choice-sheet{background:linear-gradient(140deg,rgba(70,98,125,.3),transparent 46%),#111d29f7;border:1px solid var(--sig-rim);box-shadow:0 -10px 60px #0008,inset 0 1px 3px #d5eaff6b;max-height:82dvh}
+html .id-sheet-inner{padding:16px}
+html .id-sheet-option{border-radius:18px;min-height:48px;min-width:0;white-space:normal}
+html .id-option-name{overflow-wrap:anywhere}
+html .sig-choice-search{width:100%;min-height:44px;background:#0b141e;border:1px solid var(--sig-rim);border-radius:16px;color:var(--text);padding:10px 14px;font:inherit;margin:4px 0 12px}
+html .id-sheet-option[hidden]{display:none!important}
+html .ux-filter .id-choice-trigger{width:100%;max-width:none;min-width:0}
+html .ux-filter label{min-width:0;flex:1 1 120px}
+html .id-profile .id-name{min-width:0}
+html .id-profile .id-avatar{box-shadow:0 0 0 1px var(--sig-light),0 0 14px rgba(var(--accent-rgb),.16)}
+html #liquid-selection .import-zone{border-style:solid;background-image:linear-gradient(130deg,rgba(10,18,28,.75),rgba(10,18,28,.4)),var(--signature-wave);background-size:cover;background-position:center}
+html .hero-orb-wrap .sig-orb-canvas{display:block;width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+html[data-ux-orb]:not([data-ux-orb=original]) .hero-orb{background:none;box-shadow:none;inset:0;aspect-ratio:auto;border-radius:0}
+html .hero-orb-wrap .sig-orb-canvas{filter:drop-shadow(0 8px 18px #0005)}
+html .hero-orb-wrap{min-width:0}
+@media(min-width:900px){html .id-studio{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}}
+@media(max-width:660px){
+html,body{overflow-x:hidden}
+html #main{width:100%;max-width:100%;min-width:0;inset:0 0 calc(var(--id-nav) + 7px + var(--player) + env(safe-area-inset-bottom)) 0!important;padding:14px 16px 18px;scroll-padding-bottom:18px;overflow-y:auto;overflow-x:hidden}
+html #main>*{min-width:0;max-width:100%}
+html .setting-group .setting-row{padding-inline:14px;min-width:0;gap:10px}
+html .setting-group .setting-row:has(.id-choice-trigger){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42%);align-items:center}
+html .setting-group .setting-row:has(.ux-choices){grid-template-columns:minmax(0,1fr)}
+html .setting-group .id-control output{flex:0 0 auto;min-width:44px}
+html .setting-group .id-slider{flex:1 1 0}
+html #bottomnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;left:10px;right:10px;padding:4px 8px;isolation:isolate;overflow:hidden;border-radius:999px;align-items:stretch;z-index:15}
+html[data-id-nav-glass=on] #bottomnav{background:var(--sig-glass);border:1px solid var(--sig-rim);box-shadow:var(--sig-edge)}
+html #bottomnav .id-nav-light{position:absolute;inset:4px auto 4px 8px;width:calc((100% - 16px)/4);border-radius:999px;transform:translateX(calc(var(--id-nav-index,0)*100%));transition:transform var(--id-ms) cubic-bezier(.2,.8,.2,1);scale:none!important;background:var(--sig-active);border:1px solid var(--sig-light);box-shadow:inset 0 1px 4px #e2f1ff75,inset 0 -2px 6px #9ccbff55}
+html #bottomnav button{min-width:0;width:100%;min-height:0;max-height:100%;padding:3px;z-index:1;align-self:stretch}
+html #bottomnav button:active{transform:scale(.94)}
+html #bottomnav button span{white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;max-width:100%;font-size:calc(9px * var(--id-font));line-height:1.2;text-align:center;flex:none}
+html #id-choice-sheet{width:calc(100% - 12px);margin:auto 6px 0;border-radius:30px 30px 0 0;max-height:82dvh}
+}
+@media(prefers-reduced-motion:reduce){html #bottomnav .id-nav-light{transition:none!important}}
+html[data-id-motion=off] #bottomnav .id-nav-light{transition:none!important}
+
+/* Keep the controls separate from the scrolling surface, even with clear glass. */
+@media(max-width:660px){html #main{box-sizing:border-box}html #bottomnav .id-nav-light{transition-timing-function:cubic-bezier(.16,.88,.25,1)}html #bottomnav .id-nav-light::after{content:'';position:absolute;inset:auto 18% 0;height:2px;background:radial-gradient(ellipse,var(--sig-light),transparent 75%);box-shadow:0 0 6px rgba(var(--accent-rgb),.45)}}
+html .id-stage-orb{max-width:28%}
+html .id-studio-presets>*{flex:0 0 auto}
+html .id-tabs button.active{background:none!important;box-shadow:none!important}
+html .id-tab-indicator,html #bottomnav .id-nav-light{pointer-events:none}
+html .id-profile .id-name>div{min-width:0;overflow-wrap:anywhere}
+html .id-profile .id-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+html .id-profile .id-stats>div{min-width:0;overflow-wrap:anywhere}
+html .id-choice-trigger>span{min-width:0;overflow-wrap:anywhere}
+html .id-choice-trigger svg{flex:none}
+
+/* Signature Fix Pack 02: reserve space for full labels at large accessibility sizes. */
+@media(max-width:660px){
+html{--sig-nav-height:max(var(--id-nav),calc(var(--id-icon) + 22px + 22px * var(--id-font)))}
+html[data-id-nav-labels=off]{--sig-nav-height:max(var(--id-nav),calc(var(--id-icon) + 18px))}
+html #bottomnav{height:var(--sig-nav-height)}
+html #bottomnav button{justify-content:center;gap:3px;padding:2px;overflow:visible}
+html #bottomnav button svg{flex:none}
+html #main{bottom:calc(var(--sig-nav-height) + 7px + var(--player) + env(safe-area-inset-bottom))!important}
+html #player{bottom:calc(var(--sig-nav-height) + 9px + env(safe-area-inset-bottom))}
+}
+
+/* Signature Fix Pack 02: compact slider visuals, preserve the full touch target. */
+html .setting-group .id-slider{height:44px;touch-action:pan-y}
+html .id-slider .id-rail{left:13px;right:13px;top:50%;height:8px;transform:translateY(-50%)}
+html .id-slider .id-knob{width:22px;height:22px;margin:0;transform:translate3d(-50%,-50%,0);transition:none}
+html .id-slider .id-fill{transition:none}
+html .id-slider.dragging .id-knob,html .id-slider.dragging .id-fill{will-change:transform}
+html .id-slider.dragging .id-knob{box-shadow:0 0 0 3px #b5c8dc20,0 2px 6px #0009,inset 0 1px 2px #fff8}
+
+/* Keep navigation preview aligned with the actual glass and label settings. */
+html[data-id-nav-glass=on] .id-stage-nav{background:var(--sig-glass);border:1px solid var(--sig-rim);box-shadow:var(--sig-edge)}
+html .id-stage-nav{grid-template-columns:repeat(4,minmax(0,1fr));height:auto;min-height:max(44px,calc(var(--id-nav)*.76),calc(var(--id-icon)*.78 + 12px + 22px * var(--id-font)));padding:4px}
+html .id-stage-nav span{min-width:0;text-align:center}
+html .id-stage-nav small{max-width:100%;font-size:calc(9px * var(--id-font));line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+html[data-id-nav-labels=off] .id-stage-nav{min-height:max(44px,calc(var(--id-nav)*.76),calc(var(--id-icon)*.78 + 12px))}
