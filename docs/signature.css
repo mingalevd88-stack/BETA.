@@ -38,7 +38,7 @@ html .id-profile .id-avatar{box-shadow:0 0 0 1px var(--sig-light),0 0 14px rgba(
 html #liquid-selection .import-zone{border-style:solid;background-image:linear-gradient(130deg,rgba(10,18,28,.75),rgba(10,18,28,.4)),var(--signature-wave);background-size:cover;background-position:center}
 html .hero-orb-wrap .sig-orb-canvas{display:block;width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
 html[data-ux-orb]:not([data-ux-orb=original]) .hero-orb{background:none;box-shadow:none;inset:0;aspect-ratio:auto;border-radius:0}
-html .hero-orb-wrap .sig-orb-canvas{filter:drop-shadow(0 8px 18px #0005)}
+html .hero-orb-wrap:has(.sig-orb-canvas){background:radial-gradient(ellipse at 50% 70%,#0004,transparent 58%)}
 html .hero-orb-wrap{min-width:0}
 @media(min-width:900px){html .id-studio{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}}
 @media(max-width:660px){
@@ -81,7 +81,7 @@ html #bottomnav{height:var(--sig-nav-height)}
 html #bottomnav button{justify-content:center;gap:3px;padding:2px;overflow:visible}
 html #bottomnav button svg{flex:none}
 html #main{bottom:calc(var(--sig-nav-height) + 7px + var(--player) + env(safe-area-inset-bottom))!important}
-html #player{bottom:calc(var(--sig-nav-height) + 9px + env(safe-area-inset-bottom))}
+html #player{backdrop-filter:none;bottom:calc(var(--sig-nav-height) + 9px + env(safe-area-inset-bottom))}
 }
 
 /* Signature Fix Pack 02: compact slider visuals, preserve the full touch target. */
@@ -98,3 +98,24 @@ html .id-stage-nav{grid-template-columns:repeat(4,minmax(0,1fr));height:auto;min
 html .id-stage-nav span{min-width:0;text-align:center}
 html .id-stage-nav small{max-width:100%;font-size:calc(9px * var(--id-font));line-height:1.2;white-space:normal;overflow-wrap:anywhere}
 html[data-id-nav-labels=off] .id-stage-nav{min-height:max(44px,calc(var(--id-nav)*.76),calc(var(--id-icon)*.78 + 12px))}
+
+/* The sheet owns the backdrop. Only the controls and details scroll. */
+#overlay[aria-hidden=true]{visibility:hidden;transition:visibility 0s var(--id-ms)}
+#overlay.open{visibility:visible}
+.sheet .disc-cover{height:auto;aspect-ratio:1;width:min(75%,32dvh);max-height:100%}
+.sheet .disc-cover .song-art{height:100%}
+@media(max-width:660px){
+ html #nowbody{overflow:hidden;padding-bottom:0}
+ #nowbody .disc-scene{height:clamp(110px,32dvh,310px);margin-bottom:4px;touch-action:none}
+ #nowbody .np-info{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+ #nowbody .np-info > .range{margin-inline:0}
+ #nowbody .np-artist,#nowbody .np-title{overflow-wrap:anywhere}
+ #nowbody .np-ctrl{gap:clamp(10px,4vw,20px)}
+ .sheet-head{touch-action:none;padding-top:calc(15px + env(safe-area-inset-top))}
+ #main .section-heading:has([data-view=discover]){flex-wrap:wrap}
+ #main [data-view=discover]{white-space:nowrap;min-height:44px}
+ #main .setting-row:has(.wallpaper-actions){display:grid;grid-template-columns:minmax(0,1fr)}
+ .id-swipe-layer{display:flow-root;min-width:0}
+ #main:has(.id-tabs){touch-action:pan-y pinch-zoom}
+}
+html .hero-orb[data-orb-renderer],html .id-stage-orb[data-orb-renderer]{background:none!important;box-shadow:none!important;border-radius:0!important;mix-blend-mode:normal;animation:none!important}

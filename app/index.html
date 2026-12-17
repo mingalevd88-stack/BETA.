@@ -15,8 +15,8 @@
 (function(){
  'use strict';
  const player=document.getElementById('player-frame'),liquid=document.getElementById('liquid-frame'),back=document.getElementById('back'),loading=document.getElementById('loading-world');let wait=0,opening=false;
- function showLiquid(){if(opening||!liquid.hidden)return;opening=true;back.hidden=false;loading.hidden=false;loading.firstElementChild.textContent='Открываем Liquid…';liquid.classList.remove('ready');liquid.hidden=false;liquid.src='liquid.html';const started=performance.now();function check(){if(!opening)return;let ready=false;try{ready=!!liquid.contentWindow?.__betaV40}catch{}if(ready){opening=false;loading.hidden=true;liquid.classList.add('ready');player.hidden=true;return}if(performance.now()-started>12000){opening=false;loading.firstElementChild.textContent='Liquid не загрузился. Вернись на главную и попробуй снова.';return}wait=setTimeout(check,40)}wait=setTimeout(check,40);}
- function showPlayer(){opening=false;clearTimeout(wait);player.hidden=false;liquid.hidden=true;liquid.classList.remove('ready');liquid.removeAttribute('src');back.hidden=true;loading.hidden=true;
+ function showLiquid(){if(opening||!liquid.hidden)return;opening=true;back.hidden=false;loading.hidden=false;loading.firstElementChild.textContent='Открываем Liquid…';liquid.classList.remove('ready');liquid.hidden=false;player.contentWindow?.BetaSignatureOrb?.pause?.(true);liquid.src='liquid.html?v=8aff3fd368258e12';const started=performance.now();function check(){if(!opening)return;let ready=false;try{ready=!!liquid.contentWindow?.__betaV40}catch{}if(ready){opening=false;loading.hidden=true;liquid.classList.add('ready');player.hidden=true;return}if(performance.now()-started>12000){opening=false;loading.firstElementChild.textContent='Liquid не загрузился. Вернись на главную и попробуй снова.';return}wait=setTimeout(check,40)}wait=setTimeout(check,40);}
+ function showPlayer(){opening=false;clearTimeout(wait);player.hidden=false;player.contentWindow?.BetaSignatureOrb?.pause?.(false);liquid.hidden=true;liquid.classList.remove('ready');liquid.removeAttribute('src');back.hidden=true;loading.hidden=true;
   try{const doc=player.contentDocument;const home=doc.querySelector('#bottomnav [data-action="nav"][data-view="home"]')||doc.querySelector('.nav [data-action="nav"][data-view="home"]');if(home)home.click();}catch(e){console.warn('BETA navigation',e)}
  }
  back.addEventListener('click',showPlayer);
@@ -30,9 +30,11 @@
    },true);
   }catch(e){console.error('BETA integration',e)}
  });
- const version=new URL(location.href).searchParams.get('v')||'20261203-r2';
+ const build='e8a5e910abaf955f';
+ const version=new URL(location.href).searchParams.get('v')||build;
  const playerURL=new URL(player.dataset.src,location.href);
  playerURL.searchParams.set('v',version);
+ if(version!==build)playerURL.searchParams.set('build',build);
  player.src=playerURL.href;
  window.__betaIntegration=()=>({screen:liquid.hidden?'player':'liquid',playerReady:!!player.contentWindow?.__betaPlayerDebug,liquidReady:!!liquid.contentWindow?.__betaV40,selected:!!localStorage.getItem('beta.liquid.selection.v1')});
 })();
