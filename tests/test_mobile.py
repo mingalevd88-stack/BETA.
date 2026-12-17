@@ -53,9 +53,15 @@ class MobilePreview(unittest.TestCase):
 
     def route(self, route):
         url = route.request.url
+        if url == 'https://art.example.org/missing.jpg':
+            self.cover_requests += 1
+            route.fulfill(content_type='application/json', body='"database not healthy"')
+            return
         tracks = [{'id': f'qa{i}', 'user': {'name': 'Artist'}, 'title': f'Preview {i}',
                    'duration': 150, 'is_available': True, 'is_streamable': True,
                    'genre': 'Ambient'} for i in range(16)]
+        if hasattr(self, 'cover_requests'):
+            tracks[0]['artwork'] = {'480x480': 'https://art.example.org/missing.jpg'}
         response = {'data': tracks} if 'audius' in url else []
         route.fulfill(json=response, headers={'access-control-allow-origin': '*'})
 
@@ -88,6 +94,18 @@ class MobilePreview(unittest.TestCase):
             el.dispatchEvent(event);
           }
         }""", [dx, dy])
+
+    def test_unavailable_catalog_art_uses_existing_placeholder(self):
+        self.cover_requests = 0
+        self.open()
+        tile = self.f.locator('.song-card[data-id="au:qa0"] .song-art')
+        expect(tile.locator('.art-glyph')).to_have_text('A')
+        self.assertEqual(self.cover_requests, 1)
+        self.nav('library')
+        self.nav('home')
+        expect(tile.locator('img')).to_have_count(0)
+        expect(tile.locator('.art-glyph')).to_have_text('A')
+        self.assertEqual(self.cover_requests, 1)
 
     def test_theme_profile_live_glass_and_discover(self):
         self.open()

@@ -478,7 +478,25 @@ const safeUrl=u=>{try{const url=new URL(u);return (url.protocol==='https:'||url.
 const fmt=t=>{if(!Number.isFinite(t))return'0:00';t=Math.floor(Math.max(0,t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 const colors=['linear-gradient(145deg,#666e93,#1e1b32 62%,#060810)','linear-gradient(145deg,#b78a8b,#4a293e 58%,#101019)','linear-gradient(145deg,#93a0a3,#293f4c 63%,#090d15)','linear-gradient(145deg,#8a8b7c,#47463c 62%,#090e12)','linear-gradient(145deg,#827a9a,#2a304c 62%,#0d1018)','linear-gradient(145deg,#91adb0,#273646 65%,#0c1016)'];
 const colorIndex=s=>[...String(s||'')].reduce((n,c)=>n*31+c.charCodeAt(0),7)>>>0;
-const cover=t=>{const image=t?.art&&safeUrl(t.art);return image?`<div class="song-art"><img loading="lazy" alt="" src="${esc(image)}"></div>`:`<div class="song-art fallback" style="--fallback:${colors[colorIndex((t?.title||'')+(t?.artist||''))%colors.length]}"><span class="art-glyph">${esc((t?.artist||t?.title||'B').slice(0,1).toUpperCase())}</span></div>`};
+// Some catalog nodes serve the track but fail to serve its artwork. Reuse
+// the normal missing-cover tile and avoid retrying on each player update.
+const unavailableArt=new Map();
+const cover=t=>{
+ const image=t?.art&&safeUrl(t.art),letter=esc((t?.artist||t?.title||'B').slice(0,1).toUpperCase());
+ const color=colors[colorIndex((t?.title||'')+(t?.artist||''))%colors.length];
+ const available=image&&!(unavailableArt.get(image)>Date.now());
+ const content=available?`<img loading="lazy" alt="" data-letter="${letter}" src="${esc(image)}">`:`<span class="art-glyph">${letter}</span>`;
+ return `<div class="song-art${available?'':' fallback'}" style="--fallback:${color}">${content}</div>`;
+};
+document.addEventListener('error',event=>{
+ const img=event.target;
+ if(!img.matches?.('.song-art > img[data-letter]'))return;
+ if(unavailableArt.size>=128)unavailableArt.delete(unavailableArt.keys().next().value);
+ unavailableArt.set(img.getAttribute('src'),Date.now()+120000);
+ const glyph=document.createElement('span');
+ glyph.className='art-glyph';glyph.textContent=img.dataset.letter;
+ img.parentElement.classList.add('fallback');img.replaceWith(glyph);
+},true);
 const readJSON=(key,otherwise)=>{try{return JSON.parse(localStorage.getItem(key))??otherwise}catch{return otherwise}};
 const themes=[{id:'metal',name:'Liquid Metal',desc:'Тёмное серебро',accent:'#c2cee9'},{id:'deep',name:'Deep Liquid',desc:'Глубокий синий',accent:'#80bfff'},{id:'clear',name:'Clear Liquid',desc:'Светлый металл',accent:'#d6e5f5'}];
 let settings=Object.assign({theme:'metal',accent:'#cfdcef',glow:44,motion:true,sidebar:236,compact:false,volume:78,shuffle:false,repeat:'off',speed:1,eq:[0,0,0],eqPreset:'flat'},readJSON('beta.player.settings',{}));
