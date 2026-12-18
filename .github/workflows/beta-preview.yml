@@ -25,7 +25,7 @@ jobs:
         run: |
           set -eu
           mkdir -p _site
-          cp -R app docs _site/
+          cp -R app docs sw.js _site/
           printf '%s\n' '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./app/index.html"><title>BETA</title></head><body><a href="./app/index.html">Открыть BETA</a></body></html>' > _site/index.html
           printf '{"sha":"%s","branch":"beta-integration-unified-20261127"}\n' "$GITHUB_SHA" > _site/build.json
           touch _site/.nojekyll

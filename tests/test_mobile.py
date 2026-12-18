@@ -43,13 +43,23 @@ class MobilePreview(unittest.TestCase):
 
     def setUp(self):
         self.errors = []
+        # A controlling worker can bypass Playwright's catalog fixtures.
+        offline = self._testMethodName == 'test_installed_shell_works_after_server_stops'
         self.page = self.browser.new_page(viewport={'width': 320, 'height': 640},
-                                          has_touch=True, is_mobile=True)
+                                          has_touch=True, is_mobile=True,
+                                          service_workers='allow' if offline else 'block')
         self.addCleanup(self.page.close)
         self.page.set_default_timeout(16000)
         self.page.on('pageerror', lambda e: self.errors.append(str(e)))
         self.page.on('console', lambda m: self.errors.append(m.text) if m.type == 'error' else None)
-        self.page.route('https://**/*', self.route)
+        if offline:
+            self.page.add_init_script("""{
+                const request = window.fetch;
+                window.fetch = (url, options) => String(url).startsWith('https://api.audius.co/')
+                  ? Promise.resolve(new Response('{"data":[]}')) : request(url, options);
+            }""")
+        else:
+            self.page.route('https://**/*', self.route)
 
     def route(self, route):
         url = route.request.url
@@ -94,6 +104,73 @@ class MobilePreview(unittest.TestCase):
             el.dispatchEvent(event);
           }
         }""", [dx, dy])
+
+    def test_install_guide_and_standalone_launch(self):
+        page = self.page
+        url = self.base + '/app/index.html'
+        page.goto(url + '?v=qa#install')
+        expect(page.locator('#install')).to_be_visible()
+        self.assertEqual(page.url, url + '?v=qa')
+        self.assertTrue(page.locator('#install').evaluate('d=>d.scrollWidth<=d.clientWidth'))
+        page.locator('#install-dismiss').click()
+        page.wait_for_function('window.__betaIntegration?.().playerReady')
+        self.f = page.query_selector('#player-frame').content_frame()
+        self.nav('settings')
+        button = self.f.locator('[data-action=beta-install]')
+        button.click()
+        expect(page.locator('#install')).to_be_visible()
+        page.evaluate("""()=>{
+          const event=new Event('beforeinstallprompt',{cancelable:true});
+          event.prompt=()=>{window.prompted=true};
+          event.userChoice=Promise.resolve({outcome:'dismissed'});
+          window.dispatchEvent(event);
+        }""")
+        page.locator('#install-native').click()
+        self.assertTrue(page.evaluate('window.prompted'))
+        expect(page.locator('#install-native')).to_be_hidden()
+        page.evaluate("window.dispatchEvent(new Event('appinstalled'))")
+        expect(button).to_have_count(0)
+        expect(page.locator('#install')).to_be_hidden()
+        page.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})")
+        page.goto(url + '#install')
+        page.wait_for_function('window.__betaIntegration?.().playerReady')
+        expect(page.locator('#install')).to_be_hidden()
+        self.f = page.query_selector('#player-frame').content_frame()
+        self.nav('settings')
+        expect(self.f.locator('[data-action=beta-install]')).to_have_count(0)
+
+    def test_installed_shell_works_after_server_stops(self):
+        page = self.page
+        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))
+        with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            url = f'http://127.0.0.1:{server.server_port}/app/index.html'
+            try:
+                page.goto(url + '?v=first')
+                page.wait_for_function('navigator.serviceWorker.controller?.state==="activated"')
+                spec = page.evaluate("""async()=>{
+                  const link=document.querySelector('link[rel=manifest]');
+                  const m=await (await fetch(link.href)).json();
+                  const icons=m.icons.map(i=>new URL(i.src,link.href).href);
+                  icons.push(document.querySelector('link[rel=apple-touch-icon]').href);
+                  const sizes=await Promise.all(icons.map(async src=>{
+                    const i=new Image();i.src=src;await i.decode();return [i.width,i.height];
+                  }));
+                  return [m.display,new URL(m.start_url,link.href).href,sizes];
+                }""")
+                self.assertEqual(spec, ['standalone', url, [[192, 192], [512, 512], [512, 512], [180, 180]]])
+                page.goto('about:blank')
+            finally:
+                server.shutdown()
+        response = page.goto(url)
+        self.assertTrue(response.from_service_worker)
+        page.wait_for_function('window.__betaIntegration?.().playerReady')
+        self.f = page.query_selector('#player-frame').content_frame()
+        self.assertTrue(self.f.evaluate('!!window.BetaSignatureOrb'))
+        self.f.locator('[data-action=beta-open-world]').first.click()
+        page.wait_for_function('window.__betaIntegration().liquidReady')
+        page.locator('#back').click()
+        self.nav('library')
 
     def test_unavailable_catalog_art_uses_existing_placeholder(self):
         self.cover_requests = 0
