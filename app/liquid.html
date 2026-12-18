@@ -124,19 +124,25 @@ html,body{margin:0;background:#030405;color:#e8e9ed;font-family:system-ui,-apple
 @media(max-width:620px){#betaTrios .scene-search{bottom:5.2%;}#betaTrios .track-detail{bottom:calc(5.2% + 78px);max-height:53dvh;}#betaTrios .saved-pill{max-width:170px;}#betaTrios .chosen-strip .saved-pill .saved-open{max-width:127px;}#betaTrios.previewing .saved-controls,#betaTrios.previewing .chosen-strip{opacity:.22;pointer-events:none;}}
 /* Faster mobile tag compositing: same dark glass colors, no costly per-pill backdrop blur over moving WebGL. */
 @media(max-width:870px){#betaTrios .tag{backdrop-filter:none;background:linear-gradient(180deg,#252d37f5,#0a0d13f4)}#betaTrios .tag[data-type="track"]{background:linear-gradient(180deg,#192430f5,#0a0f17f4)}}
+/* Reserve distinct rows for the toolbar, selection and search. */
+#betaTrios.immersed .actions{bottom:calc(max(43px,env(safe-area-inset-bottom) + 35px) + 124px)}
+#betaTrios.immersed .scene-search{bottom:max(43px,env(safe-area-inset-bottom) + 35px)}
+#betaTrios.immersed .hint{bottom:calc(6px + env(safe-area-inset-bottom));line-height:1.35}
+@media(max-width:350px){#betaTrios.immersed .actions button{padding-inline:8px}}
 </style></head><body><div id="betaTrios"><canvas aria-label="Три интерактивных жидкометаллических ядра"></canvas><div class="droplet-tags" aria-label="Настроения, треки и исполнители"></div><div class="top-status" aria-live="polite"></div><div class="substatus" aria-live="polite"></div><button class="more" type="button">Ещё ↻</button><div class="scene-search"><div class="chosen-strip"></div><div class="results" role="listbox"></div><div class="searchbar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Поиск треков и исполнителей · русский / English…" autocomplete="off" aria-label="Поиск по музыкальному миру"><button type="button" aria-label="Очистить поиск">×</button></div></div><div class="wordmark">BETA LIQUID</div><div class="underword">CLEAN MERGE · V31 · MOOD JOURNEY · FRIENDS EDITION</div><div class="focusLabel"><div class="main"></div><div class="sub">Нажми ещё раз, чтобы разрушить</div></div><div class="actions"><button class="gather">Собрать ядра</button><button class="secondary restart">Начать заново</button></div><div class="hint">Коснись ядра, чтобы узнать его название<br>Перемещай ядра — металл перетекает и колышется</div><div class="error"></div></div>
 <script>
 (()=>{'use strict';
 const root=document.getElementById('betaTrios'),cv=root.querySelector('canvas'),label=root.querySelector('.focusLabel'),labelMain=label.querySelector('.main'),hint=root.querySelector('.hint'),actions=root.querySelector('.actions'),gatherBtn=root.querySelector('.gather'),restartBtn=root.querySelector('.restart'),error=root.querySelector('.error');
 const gl=cv.getContext('webgl',{alpha:false,antialias:false,powerPreference:'default'});
-if(!gl){error.style.display='grid';error.textContent='Для этой демонстрации нужен WebGL. Попробуй Chrome с включённым аппаратным ускорением.';return}
-const P=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)?.precision>0?'highp':'mediump';
+
+const P=gl&&gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)?.precision>0?'highp':'mediump';
 const C=(x,a,b)=>Math.max(a,Math.min(b,x)),M=(a,b,k)=>a+(b-a)*k,S=x=>{x=C(x,0,1);return x*x*(3-2*x)};
 let seed=923881;const rand=(a=0,b=1)=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return a+(seed/4294967296)*(b-a)};
 const V=Math.PI*2;
 function shader(t,str){const s=gl.createShader(t);gl.shaderSource(s,str);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 function prog(a,b){const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,a));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,b));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p}
 try{
+function gpuRenderer(){
 const fieldVS=`attribute vec2 pos,tc;attribute float mass;varying vec2 v;varying float vm;uniform vec2 screen;void main(){v=tc;vm=mass;gl_Position=vec4(pos.x/screen.x*2.-1.,1.-pos.y/screen.y*2.,0.,1.);}`;
 const fieldFS=`precision ${P} float;varying vec2 v;varying float vm;uniform float gain;void main(){float k=max(0.,1.-dot(v,v));float d=k*k*vm;gl_FragColor=vec4(d*gain,d,0.,d);}`;
 const screenVS=`attribute vec2 pos;varying vec2 uv;void main(){uv=(pos+1.)*.5;gl_Position=vec4(pos,0.,1.);}`;
@@ -332,20 +338,84 @@ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 for(let i=0;i<surfaceData.length;i+=4){surfaceData[i]=128;surfaceData[i+3]=255}
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,64,4,0,gl.RGBA,gl.UNSIGNED_BYTE,surfaceData);
 const tex=gl.createTexture(),fbo=gl.createFramebuffer(),hf=gl.getExtension('OES_texture_half_float'),hfl=gl.getExtension('OES_texture_half_float_linear'),hfc=gl.getExtension('EXT_color_buffer_half_float');let half=!!(hf&&hfl&&hfc),texType=half?hf.HALF_FLOAT_OES:gl.UNSIGNED_BYTE;
+function fieldTexture(){gl.bindTexture(gl.TEXTURE_2D,tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,cv.width,cv.height,0,gl.RGBA,texType,null);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE&&half){half=false;texType=gl.UNSIGNED_BYTE;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,cv.width,cv.height,0,gl.RGBA,texType,null);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);}gl.bindFramebuffer(gl.FRAMEBUFFER,null);}
+const vert=new Float32Array(1200*6*5),corners=[[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]];
+function draw(){let n=0;for(const c of cores){if(c.mode==='idle')continue;for(const p of c.parts){const dep=C(1+p.z/(c.r*7),.72,1.28),cx=W*.5+(p.x-W*.5)*dep,cy=H*.5+(p.y-H*.5)*dep,h=c.r*(c.mode==='gather'?.29:M(.38,.27,S(c.age/1.5)))*p.size*dep,speed=Math.hypot(p.vx,p.vy),stretch=1+C(speed/(c.r*8),0,.9),angle=Math.atan2(p.vy,p.vx),co=Math.cos(angle),si=Math.sin(angle),wx=h*stretch,wy=h/Math.sqrt(stretch);for(const [u,v] of corners){const xx=u*wx,yy=v*wy;vert[n++]=cx+xx*co-yy*si;vert[n++]=cy+xx*si+yy*co;vert[n++]=u;vert[n++]=v;vert[n++]=.085*p.mass;}}}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(fp);gl.uniform2f(fl.screen,W,H);gl.uniform1f(fl.gain,half?1:4);gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,vert.subarray(0,n),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(fl.pos);gl.vertexAttribPointer(fl.pos,2,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(fl.tc);gl.vertexAttribPointer(fl.tc,2,gl.FLOAT,false,20,8);gl.enableVertexAttribArray(fl.mass);gl.vertexAttribPointer(fl.mass,1,gl.FLOAT,false,20,16);if(n)gl.drawArrays(gl.TRIANGLES,0,n/5);gl.disable(gl.BLEND);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(sp);gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.enableVertexAttribArray(sl.pos);gl.vertexAttribPointer(sl.pos,2,gl.FLOAT,false,0,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(sl.field,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_CUBE_MAP,env);gl.uniform1i(sl.env,1);
+ // One small POT texture stores all three simulated 64-node surfaces.
+ for(let c=0;c<3;c++)for(let j=0;j<64;j++){
+  const idx=(c*64+j)*4;
+  surfaceData[idx]=Math.round(C(.5+cores[c].ring[j]/.68,0,1)*255);
+ }
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,surfaceTex);
+ gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,64,4,gl.RGBA,gl.UNSIGNED_BYTE,surfaceData);
+ gl.uniform1i(sl.surface,2);gl.uniform2f(sl.screen,W,H);gl.uniform2f(sl.texel,1/cv.width,1/cv.height);gl.uniform1f(sl.baseR,R);gl.uniform1f(sl.gain,half?1:4);gl.uniform1f(sl.pixel,W/cv.width);gl.uniform1f(sl.hasFluid,n>0?1:0);
+ const arr=[],dirs=[],flex=[];
+ for(const c of cores){
+  arr.push(c.x,H-c.y,coreRadius(c),c.mode==='idle'?c.shape:0);
+  dirs.push(c.axisX,-c.axisY);
+  flex.push(c.mode==='idle'?c.bendX:0,c.mode==='idle'?-c.bendY:0,c.mode==='idle'?c.pressX:0,c.mode==='idle'?-c.pressY:0);
+ }
+ gl.uniform4fv(sl.cores,new Float32Array(arr));
+ gl.uniform2fv(sl.dirs,new Float32Array(dirs));
+ gl.uniform4fv(sl.flexes,new Float32Array(flex));
+ gl.uniform3f(sl.bonds,bonds[0].v,bonds[1].v,bonds[2].v);
+ gl.drawArrays(gl.TRIANGLES,0,6);
+}
+ return {draw,fieldTexture};
+}
+
+// Keep the existing interaction, particle physics and mood selection available
+// on devices where the browser cannot allocate a WebGL context.
+function canvasRenderer(){
+ const ctx=cv.getContext('2d');
+ function drop(x,y,r,ring,angle=0,stretch=1){
+  if(r<.5)return;
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(r*stretch,r/Math.sqrt(stretch));
+  ctx.beginPath();
+  if(ring){
+   for(let i=0;i<64;i++){
+    const a=V*i/64,d=1+ring[i];
+    ctx.lineTo(d*Math.cos(a),d*Math.sin(a));
+   }
+   ctx.closePath();
+  }else ctx.arc(0,0,1,0,V);
+  const light=ctx.createRadialGradient(-.36,-.42,.02,0,0,1);
+  light.addColorStop(0,'#fff');light.addColorStop(.18,'#ced8e1');
+  light.addColorStop(.3,'#2b343f');light.addColorStop(.61,'#040709');
+  light.addColorStop(.86,'#8e9ba8');light.addColorStop(.93,'#e6ecf5');light.addColorStop(1,'#141820');
+  ctx.fillStyle=light;ctx.fill();ctx.restore();
+ }
+ return {fieldTexture(){},draw(){
+  ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);
+  ctx.clearRect(0,0,W,H);
+  for(const c of cores){
+   drop(c.x,c.y,coreRadius(c),c.ring);
+   for(const p of c.parts){
+    const depth=C(1+p.z/(c.r*7),.72,1.28);
+    drop(W*.5+(p.x-W*.5)*depth,H*.5+(p.y-H*.5)*depth,c.r*.18*p.size*depth,
+     null,Math.atan2(p.vy,p.vx),1+C(Math.hypot(p.vx,p.vy)/(c.r*8),0,.9));
+   }
+  }
+ }};
+}
+const renderer=gl?gpuRenderer():canvasRenderer();
 let W=1,H=1,R=65,T=0,quality=1,prev=0,fpsFrames=0,fpsSpan=0,selected=-1;
 const names=['НАСТРОЕНИЕ','МУЗЫКА','ИСПОЛНИТЕЛИ'];
 const cores=[0,1,2].map(i=>({id:i,x:0,y:0,vx:0,vy:0,homeX:0,homeY:0,r:0,phase:rand(0,V),axisX:1,axisY:0,shape:0,ax:0,ay:0,impact:0,bendX:0,bendY:0,bendVX:0,bendVY:0,hitX:0,hitY:0,pressX:0,pressY:0,ring:new Float32Array(64),ringV:new Float32Array(64),ringNext:new Float32Array(64),mode:'idle',age:0,focus:false,parts:[],jets:[],grow:0,absorbed:0,total:1,gatherTime:0}));
 const ptr={down:false,target:-1,drag:false,x:0,y:0,startX:0,startY:0,vx:0,vy:0,at:0};
 const bonds=[{a:0,b:1,v:0},{a:0,b:2,v:0},{a:1,b:2,v:0}];
-function fieldTexture(){gl.bindTexture(gl.TEXTURE_2D,tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,cv.width,cv.height,0,gl.RGBA,texType,null);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE&&half){half=false;texType=gl.UNSIGNED_BYTE;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,cv.width,cv.height,0,gl.RGBA,texType,null);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);}gl.bindFramebuffer(gl.FRAMEBUFFER,null);}
 function anchors(w,h){return w<h*.9?[[.52,.30],[.28,.60],[.73,.68]]:[[.27,.50],[.51,.36],[.75,.59]];}
-function resize(){const rect=root.getBoundingClientRect(),nw=Math.max(1,rect.width),nh=Math.max(1,rect.height),ratio=Math.min(nw/W,nh/H),a=anchors(nw,nh);const first=W===1;for(const c of cores){if(!first){c.x*=nw/W;c.y*=nh/H;c.vx*=ratio;c.vy*=ratio;c.grow*=ratio;for(const p of c.parts){p.x*=nw/W;p.y*=nh/H;p.z*=ratio;p.vx*=ratio;p.vy*=ratio;p.vz*=ratio;p.rest=p.rest.map(x=>x*ratio);}}c.homeX=nw*a[c.id][0];c.homeY=nh*a[c.id][1];if(first){c.x=c.homeX;c.y=c.homeY;}}W=nw;H=nh;R=Math.min(W*.162,H*.145,92);for(const c of cores)c.r=R*(c.id===0?1.03:c.id===1?.96:1.0);const dpr=window.devicePixelRatio||1,q=Math.min(2.5,dpr*1.14,Math.sqrt(1050000/(W*H)))*quality;cv.width=Math.max(1,Math.round(W*q));cv.height=Math.max(1,Math.round(H*q));fieldTexture();}
+function resize(){const rect=root.getBoundingClientRect(),nw=Math.max(1,rect.width),nh=Math.max(1,rect.height),ratio=Math.min(nw/W,nh/H),a=anchors(nw,nh);const first=W===1;for(const c of cores){if(!first){c.x*=nw/W;c.y*=nh/H;c.vx*=ratio;c.vy*=ratio;c.grow*=ratio;for(const p of c.parts){p.x*=nw/W;p.y*=nh/H;p.z*=ratio;p.vx*=ratio;p.vy*=ratio;p.vz*=ratio;p.rest=p.rest.map(x=>x*ratio);}}c.homeX=nw*a[c.id][0];c.homeY=nh*a[c.id][1];if(first){c.x=c.homeX;c.y=c.homeY;}}W=nw;H=nh;R=Math.min(W*.162,H*.145,92);for(const c of cores)c.r=R*(c.id===0?1.03:c.id===1?.96:1.0);const dpr=window.devicePixelRatio||1,q=Math.min(2.5,dpr*1.14,Math.sqrt(1050000/(W*H)))*quality;const width=Math.max(1,Math.round(W*q)),height=Math.max(1,Math.round(H*q));
+ if(cv.width!==width||cv.height!==height||first){cv.width=width;cv.height=height;renderer.fieldTexture()}
+}
 function updateHint(){const broken=cores.some(c=>c.mode==='burst'||c.mode==='gather');actions.style.display=broken?'flex':'none';gatherBtn.style.display=cores.some(c=>c.mode==='burst')?'':'none';if(broken)hint.innerHTML='Капли взаимодействуют с прикосновениями<br>Каждое ядро живёт собственной жизнью';else if(selected<0)hint.innerHTML='Коснись ядра, чтобы узнать его название<br>Перемещай ядра — металл перетекает и колышется';else hint.innerHTML='Нажми ещё раз для разрушения<br>или соедини ядро с соседним';}
 function select(id){selected=id;cores.forEach(c=>c.focus=c.id===id);labelMain.textContent=names[id];label.style.opacity='1';updateHint();}
 function spawn(c){c.parts=[];const r=c.r*.315;for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)for(let d=-3;d<=3;d++){if(Math.hypot(a,b,d)>2.9)continue;const jitter=r*.085,rx=a*r+rand(-jitter,jitter),ry=b*r+rand(-jitter,jitter),rz=d*r+rand(-jitter,jitter);c.parts.push({x:c.x+rx,y:c.y+ry,z:rz,vx:c.vx,vy:c.vy,vz:0,fx:0,fy:0,fz:0,mass:rand(.82,1.2),size:rand(.85,1.14),rest:[rx,ry,rz],id:c.id});}c.total=c.parts.reduce((v,p)=>v+p.mass,0);}
 function burst(c){if(c.mode!=='idle')return;spawn(c);c.jets=[];const n=5+c.id+Math.floor(rand(0,3));for(let i=0;i<n;i++){let a=rand(0,V),z=rand(-.7,.7),h=Math.sqrt(1-z*z);c.jets.push({d:[Math.cos(a)*h,Math.sin(a)*h,z],power:rand(1,3.5),delay:rand(.01,.24)});}c.mode='burst';c.age=0;c.focus=false;selected=-1;label.style.opacity='0';updateHint();onBreak(c.id);}
 function gather(){for(const c of cores){if(c.mode!=='burst')continue;onGather(c.id);c.mode='gather';c.gatherTime=0;c.absorbed=0;let idx=0,best=Infinity;for(let i=0;i<c.parts.length;i++){const p=c.parts[i],d=Math.hypot(p.x-c.x,p.y-c.y);if(d<best){best=d;idx=i}}if(c.parts.length){const p=c.parts.splice(idx,1)[0];c.absorbed=p.mass;c.x=p.x;c.y=p.y;}c.grow=c.r*Math.cbrt(c.absorbed/c.total);}updateHint();}
-function reset(){selected=-1;label.style.opacity='0';const a=anchors(W,H);for(const c of cores){c.homeX=W*a[c.id][0];c.homeY=H*a[c.id][1];c.x=c.homeX;c.y=c.homeY;c.vx=c.vy=0;c.mode='idle';c.focus=false;c.parts=[];c.grow=0;c.absorbed=0;c.age=0;c.shape=0;c.impact=0;c.bendX=c.bendY=c.bendVX=c.bendVY=0;c.hitX=c.hitY=c.pressX=c.pressY=0;c.ring.fill(0);c.ringV.fill(0);c.ringNext.fill(0);}for(const link of bonds)link.v=0;updateHint();clearWorld();}
+function reset(){selected=-1;label.style.opacity='0';const a=anchors(W,H);for(const c of cores){c.homeX=W*a[c.id][0];c.homeY=H*a[c.id][1];c.x=c.homeX;c.y=c.homeY;c.vx=c.vy=0;c.mode='idle';c.focus=false;c.parts=[];c.grow=0;c.absorbed=0;c.age=0;c.shape=0;c.impact=0;c.bendX=c.bendY=c.bendVX=c.bendVY=0;c.hitX=c.hitY=c.pressX=c.pressY=0;c.ring.fill(0);c.ringV.fill(0);c.ringNext.fill(0);}for(const link of bonds)link.v=0;updateHint();clearWorld();try{localStorage.removeItem(LIQUID_SELECTION_KEY)}catch{}}
 gatherBtn.addEventListener('click',gather);restartBtn.addEventListener('click',reset);
 function coreRadius(c){if(c.mode==='burst')return c.r*(1-S(c.age/(.29+.035*c.id)));if(c.mode==='gather')return c.grow;return c.r*(1+(c.focus?.025:0)+.004*Math.sin(T*1.32+c.phase));}
 function integrate(dt){
@@ -483,29 +553,8 @@ function integrate(dt){
  const all=cores.flatMap(c=>c.mode==='burst'?c.parts:[]);for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j],dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;if(Math.abs(dx)>R*1.7||Math.abs(dy)>R*1.7||Math.abs(dz)>R*1.7)continue;const d=Math.hypot(dx,dy,dz),h=R*.315*(a.id===b.id?1:.98),range=h*1.96;if(d<.01||d>range)continue;const w=1-d/range,attraction=(a.id===2||b.id===2?44:38),force=d<h?-(h-d)*210:(d-h)*attraction*w,fx=force*dx/d+(b.vx-a.vx)*w*2.6,fy=force*dy/d+(b.vy-a.vy)*w*2.6,fz=force*dz/d+(b.vz-a.vz)*w*2.6;a.fx+=fx;a.fy+=fy;a.fz+=fz;b.fx-=fx;b.fy-=fy;b.fz-=fz;}
  for(const p of all){const dxy=Math.exp(-dt*(p.id===2?1.16:1.05)),dz=Math.exp(-dt*1.6);p.vx=(p.vx+p.fx*dt/p.mass)*dxy;p.vy=(p.vy+p.fy*dt/p.mass)*dxy;p.vz=(p.vz+p.fz*dt/p.mass)*dz;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const e=R*.10;if(p.x<e||p.x>W-e){p.x=C(p.x,e,W-e);p.vx*=-.28}if(p.y<e||p.y>H-e){p.y=C(p.y,e,H-e);p.vy*=-.28}if(Math.abs(p.z)>R*2.6){p.z=C(p.z,-R*2.6,R*2.6);p.vz*=-.2}}
 }
-const vert=new Float32Array(1200*6*5),corners=[[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]];
-function render(){let n=0;for(const c of cores){if(c.mode==='idle')continue;for(const p of c.parts){const dep=C(1+p.z/(c.r*7),.72,1.28),cx=W*.5+(p.x-W*.5)*dep,cy=H*.5+(p.y-H*.5)*dep,h=c.r*(c.mode==='gather'?.29:M(.38,.27,S(c.age/1.5)))*p.size*dep,speed=Math.hypot(p.vx,p.vy),stretch=1+C(speed/(c.r*8),0,.9),angle=Math.atan2(p.vy,p.vx),co=Math.cos(angle),si=Math.sin(angle),wx=h*stretch,wy=h/Math.sqrt(stretch);for(const [u,v] of corners){const xx=u*wx,yy=v*wy;vert[n++]=cx+xx*co-yy*si;vert[n++]=cy+xx*si+yy*co;vert[n++]=u;vert[n++]=v;vert[n++]=.085*p.mass;}}}
- gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(fp);gl.uniform2f(fl.screen,W,H);gl.uniform1f(fl.gain,half?1:4);gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,vert.subarray(0,n),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(fl.pos);gl.vertexAttribPointer(fl.pos,2,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(fl.tc);gl.vertexAttribPointer(fl.tc,2,gl.FLOAT,false,20,8);gl.enableVertexAttribArray(fl.mass);gl.vertexAttribPointer(fl.mass,1,gl.FLOAT,false,20,16);if(n)gl.drawArrays(gl.TRIANGLES,0,n/5);gl.disable(gl.BLEND);
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(sp);gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.enableVertexAttribArray(sl.pos);gl.vertexAttribPointer(sl.pos,2,gl.FLOAT,false,0,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(sl.field,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_CUBE_MAP,env);gl.uniform1i(sl.env,1);
- // One small POT texture stores all three simulated 64-node surfaces.
- for(let c=0;c<3;c++)for(let j=0;j<64;j++){
-  const idx=(c*64+j)*4;
-  surfaceData[idx]=Math.round(C(.5+cores[c].ring[j]/.68,0,1)*255);
- }
- gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,surfaceTex);
- gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,64,4,gl.RGBA,gl.UNSIGNED_BYTE,surfaceData);
- gl.uniform1i(sl.surface,2);gl.uniform2f(sl.screen,W,H);gl.uniform2f(sl.texel,1/cv.width,1/cv.height);gl.uniform1f(sl.baseR,R);gl.uniform1f(sl.gain,half?1:4);gl.uniform1f(sl.pixel,W/cv.width);gl.uniform1f(sl.hasFluid,n>0?1:0);
- const arr=[],dirs=[],flex=[];
- for(const c of cores){
-  arr.push(c.x,H-c.y,coreRadius(c),c.mode==='idle'?c.shape:0);
-  dirs.push(c.axisX,-c.axisY);
-  flex.push(c.mode==='idle'?c.bendX:0,c.mode==='idle'?-c.bendY:0,c.mode==='idle'?c.pressX:0,c.mode==='idle'?-c.pressY:0);
- }
- gl.uniform4fv(sl.cores,new Float32Array(arr));
- gl.uniform2fv(sl.dirs,new Float32Array(dirs));
- gl.uniform4fv(sl.flexes,new Float32Array(flex));
- gl.uniform3f(sl.bonds,bonds[0].v,bonds[1].v,bonds[2].v);
- gl.drawArrays(gl.TRIANGLES,0,6);
+function render(){
+ renderer.draw();
  if(selected>=0){const c=cores[selected];label.style.left=c.x+'px';label.style.top=(c.y-c.r*1.48)+'px';}
 }
 
@@ -813,7 +862,7 @@ function showTrackDiscovery(song){
   listen.onclick=()=>{hideTrackDetail();startPreviewSong(t)};
   const add=document.createElement('button');add.type='button';add.className='track-sim-add';add.textContent=selectedSongs.has(t.id)?'✓':'+';
   add.setAttribute('aria-label',selectedSongs.has(t.id)?'Уже в выбранном':'Добавить '+t.title+' в выбранное');
-  add.onclick=()=>{if(!selectedSongs.has(t.id)){selectedSongs.add(t.id);renderWorld();add.textContent='✓';add.setAttribute('aria-label','Уже в выбранном')}else{selectedSongs.delete(t.id);renderWorld();add.textContent='+';add.setAttribute('aria-label','Добавить в выбранное')}};
+  add.onclick=()=>{if(!selectedSongs.has(t.id)){selectedSongs.add(t.id);saveSelection();renderWorld();add.textContent='✓';add.setAttribute('aria-label','Уже в выбранном')}else{selectedSongs.delete(t.id);saveSelection();renderWorld();add.textContent='+';add.setAttribute('aria-label','Добавить в выбранное')}};
   row.append(listen,add);trackSimilar.append(row);
  }
  trackDetail.classList.add('open');
@@ -1095,6 +1144,27 @@ chosen.addEventListener('scroll',()=>{
 
 actions.appendChild(more); // One compact toolbar, so controls do not cover a world.
 const activeMoods=new Set(),selectedSongs=new Set(),selectedArtists=new Set();
+// Small, versioned bridge for future Liquid -> Player integration. No audio files are stored here.
+const LIQUID_SELECTION_KEY='beta.liquid.selection.v1';
+function saveSelection(){
+ try{localStorage.setItem(LIQUID_SELECTION_KEY,JSON.stringify({v:1,mood:currentMood(),songs:[...selectedSongs],tracks:[...selectedSongs].map(id=>SONGS[id]).filter(Boolean).map(({title,artist})=>({title,artist})),artists:[...selectedArtists]}))}
+ catch(e){console.warn('BETA Liquid: selection could not be saved',e)}
+}
+function restoreSelection(){
+ try{
+  const data=JSON.parse(localStorage.getItem(LIQUID_SELECTION_KEY)||'null');
+  if(!data||data.v!==1)return;
+  if(typeof data.mood==='string'&&MOODS.some(m=>m[0]===data.mood))activeMoods.add(data.mood);
+  if(Array.isArray(data.songs))for(const id of data.songs.slice(0,200))
+   if(Number.isInteger(id)&&id>=0&&id<SONGS.length)selectedSongs.add(id);
+  if(Array.isArray(data.artists)){
+   const knownArtists=new Set(SONGS.map(song=>song.artist));
+   for(const artist of data.artists.slice(0,100))
+    if(typeof artist==='string'&&knownArtists.has(artist))selectedArtists.add(artist);
+  }
+ }catch(e){console.warn('BETA Liquid: selection could not be restored',e)}
+}
+
 let opened=new Set(),liveTags=new Map(),places=new Map(),focusItem=null,pages={mood:0,track:0,artist:0},worldInit=false,frameClock=0,lastLayoutW=0,lastLayoutH=0,moodChangeAt=-1;
 const KEYS=['mood','track','artist'];
 const keyOf=(it)=>it.type+':'+it.id;
@@ -1102,10 +1172,10 @@ const typeOwner=(type)=>type==='mood'?0:type==='artist'?2:1;
 const normText=s=>String(s).toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/tvgerl/g,'tv girl').replace(/[\s._-]+/g,'').trim();
 const ease=x=>{x=C(x,0,1);return 1-Math.pow(1-x,3)};
 const hash=(n)=>{let x=Math.sin(n*127.1+82.13)*43758.5453;return x-Math.floor(x)};
-function initWorld(){worldInit=true;clearWorld()}
-function clearWorld(){
+function initWorld(){worldInit=true;clearWorld();restoreSelection()}
+function clearWorld(preserveSelection=false){
  closePreview();hideArtist();
- for(const obj of liveTags.values())obj.el.remove();liveTags.clear();places.clear();tagLayer.replaceChildren();opened.clear();activeMoods.clear();selectedSongs.clear();selectedArtists.clear();focusItem=null;pages={mood:0,track:0,artist:0};moodChangeAt=-1;
+ for(const obj of liveTags.values())obj.el.remove();liveTags.clear();places.clear();tagLayer.replaceChildren();opened.clear();if(!preserveSelection){activeMoods.clear();selectedSongs.clear();selectedArtists.clear();}focusItem=null;pages={mood:0,track:0,artist:0};moodChangeAt=-1;
  root.classList.remove('immersed');status.textContent='';note.textContent='';chosen.replaceChildren();chosen.scrollLeft=0;updateChosen.lastCount=0;updateChosen.prevCount=0;searchInput.value='';results.style.display='none';more.style.display='none';
 }
 function onBreak(id){
@@ -1219,7 +1289,7 @@ function renderWorld(){
    // A soft, ordered ripple: each new label already knows its destination.
    // After a mood change, outgoing tracks/artists disappear before newcomers bloom.
    const wave=incoming[owner]++;
-   const delay=(changingMood&&owner!==0?245:45)+wave*(owner===0?35:47);
+   const delay=(changingMood&&owner!==0?245:45)+wave*(owner===0?55:82);
    obj={el,item:it,key,owner,place:place(it),phase:'enter',born:now,delay,phaseTime:0};
    liveTags.set(key,obj);
   }else{
@@ -1282,7 +1352,7 @@ function toggleItem(type,id){
   const set=type==='track'?selectedSongs:selectedArtists;
   if(set.has(id))set.delete(id);else set.add(id);
  }
- focusItem={type,id};renderWorld();
+ focusItem={type,id};saveSelection();renderWorld();
 }
 function selectChip(it){
  // Selection never moves the selected item to centre or rearranges existing items.
@@ -1341,7 +1411,7 @@ searchInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(
 searchClear.onclick=()=>{searchInput.value='';results.style.display='none';searchInput.focus()};
 function worldFrame(dt){
  if(!worldInit)return;
- if(cores.every(c=>c.mode==='idle')&&opened.size===0&&liveTags.size){clearWorld();return}
+ if(cores.every(c=>c.mode==='idle')&&opened.size===0&&root.classList.contains('immersed')){clearWorld(true);return}
  frameClock+=dt;
  if(Math.abs(W-lastLayoutW)>12||Math.abs(H-lastLayoutH)>12){lastLayoutW=W;lastLayoutH=H;places.clear();for(const obj of liveTags.values()){obj.place=place(obj.item);obj.measuredW=0;obj.measuredH=0;obj.drawX=null;obj.drawY=null;}}
  const now=performance.now(),visuals=[];
@@ -1357,15 +1427,15 @@ function worldFrame(dt){
    // The old trajectory launched every label from the exact core centre. On mood
    // changes those paths crossed existing labels and shoved them around.
    // Instead, emerge near the FINAL free spot in a soft staggered radial wave.
-   const progress=C((now-obj.born-obj.delay)/490,0,1);
+   const progress=C((now-obj.born-obj.delay)/760,0,1);
    const k=progress*progress*(3-2*progress);
    const radialX=baseX-c.x,radialY=baseY-c.y;
    const rad=Math.max(1,Math.hypot(radialX,radialY));
    const offset=Math.min(38,rad*.32);
    x=baseX-radialX/rad*offset*(1-k);
    y=baseY-radialY/rad*offset*(1-k);
-   scale=.72+.28*k;
-   alpha=S(progress*1.95);
+   scale=.82+.18*k;
+   alpha=k;
    blur=(1-k)*2.4;
    if(progress>=1){obj.phase='idle';obj.safeX=x;obj.safeY=y}
   }else if(obj.phase==='exit'){
@@ -1390,7 +1460,7 @@ function worldFrame(dt){
  // Resolving only the UI avoids changing the original liquid-metal simulation.
  const visible=visuals.filter(v=>v.alpha>.68&&v.obj.phase!=='exit');
  function bound(v){
-  const pad=8,minY=Math.max(92,H*.145)+v.h*.5,maxY=H-(W<620?Math.max(180,H*.22):Math.max(103,H*.155))-v.h*.5;
+  const pad=8,minY=Math.max(92,H*.145)+v.h*.5,maxY=H-Math.max(212,H*.22)-v.h*.5;
   v.x=C(v.x,v.w*.5+pad,Math.max(v.w*.5+pad,W-v.w*.5-pad));
   v.y=C(v.y,minY,Math.max(minY,maxY));
   const z=zone(v.obj.owner),range=Math.max(15,z.r-Math.hypot(v.w*.5,v.h*.5)-6);
@@ -1427,7 +1497,7 @@ function worldFrame(dt){
    Math.abs(v.x-u.x)<(v.w*v.scale+u.w*u.scale)*.5+3 &&
    Math.abs(v.y-u.y)<(v.h*v.scale+u.h*u.scale)*.5+3);
   const desired=conflicting?0:1;
-  v.obj.occlusion=(v.obj.occlusion??0)+(desired-(v.obj.occlusion??0))*Math.min(1,dt*13);
+  v.obj.occlusion=(v.obj.occlusion??1)+(desired-(v.obj.occlusion??1))*(1-Math.exp(-dt*8));
   v.alpha*=v.obj.occlusion;
   if(!conflicting)occupied.push(v);
  }
@@ -1437,7 +1507,7 @@ function worldFrame(dt){
   if(v.stable){obj.safeX=x;obj.safeY=y}
   // Keep the visual ripple, but don't force the browser to repaint every label
   // for subpixel motion or re-rasterize dynamic CSS filters over WebGL.
-  const px=Math.round(x),py=Math.round(y),sc=Math.round(scale*1000);
+  const px=Math.round(x*4)/4,py=Math.round(y*4)/4,sc=Math.round(scale*1000);
   if(obj.drawX!==px||obj.drawY!==py||obj.drawScale!==sc){
    obj.el.style.transform=`translate3d(${px}px,${py}px,0) translate(-50%,-50%) scale(${(sc/1000).toFixed(3)})`;
    obj.drawX=px;obj.drawY=py;obj.drawScale=sc;
@@ -1458,7 +1528,13 @@ cv.addEventListener('pointermove',e=>{if(!ptr.down)return;const [x,y]=local(e),n
 function up(e){if(!ptr.down)return;const target=ptr.target,drag=ptr.drag;ptr.down=false;ptr.vx=ptr.vy=0;ptr.target=-1;if(target>=0&&!drag){if(selected===target)burst(cores[target]);else select(target);}try{cv.releasePointerCapture(e.pointerId)}catch(_){}}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 resize();new ResizeObserver(resize).observe(root);updateHint();initWorld();
-function frame(now){if(!root.isConnected)return;requestAnimationFrame(frame);if(!prev){prev=now;render();return}const elapsed=now-prev;if(elapsed<20)return;prev=now;const dt=Math.min(elapsed/1000,.06),steps=Math.ceil(dt/.009);for(let i=0;i<steps;i++)integrate(dt/steps);render();worldFrame(dt);fpsFrames++;fpsSpan+=elapsed;if(fpsSpan>4400){const fps=fpsFrames*1000/fpsSpan;if(fps<23&&quality>.67){quality*=.89;resize();}else if(fps>39&&quality<.99){quality=Math.min(1,quality*1.06);resize();}fpsFrames=fpsSpan=0;}}requestAnimationFrame(frame);
+let animation=0;
+function visibility(){
+ cancelAnimationFrame(animation);prev=0;
+ if(!document.hidden)animation=requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange',visibility);
+function frame(now){if(!root.isConnected||document.hidden)return;animation=requestAnimationFrame(frame);if(!prev){prev=now;render();return}const elapsed=now-prev;if(elapsed<15)return;prev=now;const dt=Math.min(elapsed/1000,.06),steps=Math.ceil(dt/.009);for(let i=0;i<steps;i++)integrate(dt/steps);render();worldFrame(dt);fpsFrames++;fpsSpan+=elapsed;if(fpsSpan>4400){const fps=fpsFrames*1000/fpsSpan;if(fps<23&&quality>.67){quality*=.89;resize();}else if(fps>39&&quality<.99){quality=Math.min(1,quality*1.06);resize();}fpsFrames=fpsSpan=0;}}visibility();
 }catch(e){console.error(e);error.style.display='grid';error.textContent='Ошибка запуска жидкого металла: '+e.message;}
 })();
 </script></body></html>

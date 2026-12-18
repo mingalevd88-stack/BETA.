@@ -1,4 +1,88 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>BETA Preview</title><style>
-body{background:#08090c;color:#eef1f6;font:16px system-ui;margin:0;min-height:100vh;display:grid;place-items:center}main{width:min(85vw,420px)}h1{letter-spacing:.25em;font-weight:400}p{color:#9da8b8;line-height:1.5}a{display:block;color:inherit;border:1px solid #ffffff30;border-radius:20px;background:#171b23;padding:22px;margin:16px 0;text-decoration:none}small{color:#a5b3c6}
-</style></head><body><main><small>ТЕСТОВАЯ ВЕРСИЯ</small><h1>BETA</h1><p>Выбери экран для проверки.</p><a href="liquid.html">Liquid v40 →</a><a href="player.html">Signature · Плеер →</a><p>Два отдельных прототипа.</p></main></body></html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#030405"><title>BETA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/beta-192.png">
+<link rel="apple-touch-icon" href="icons/beta-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BETA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030405;color:#edf2f8;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+#player-frame,#liquid-frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:#030405}
+#liquid-frame[hidden],#player-frame[hidden],#back[hidden]{display:none!important}
+#back{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:12px;z-index:20;display:flex;align-items:center;gap:8px;min-height:39px;border:1px solid #6b81968c;border-radius:999px;background:#111923ea;box-shadow:0 10px 24px #000a,inset 0 1px 0 #ffffff17;color:#edf3f7;padding:8px 14px;backdrop-filter:blur(20px);font:600 12px system-ui;cursor:pointer}
+#back{min-height:44px;width:44px;padding:0;justify-content:center;gap:0;left:10px;top:calc(8px + env(safe-area-inset-top,0px));font-size:0;background:linear-gradient(145deg,#34485aeb,#111a26f5);border:1px solid #b5cbe285;box-shadow:inset 0 1px 3px #dcefff55,0 6px 20px #0005}#back span{font-size:29px;line-height:1;margin:0}#liquid-frame{z-index:5;opacity:0;transition:opacity .28s ease}#liquid-frame.ready{opacity:1}#loading-world{position:fixed;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,#293e5066,#050a12b3);color:#e7f2ff;font-size:13px;letter-spacing:.13em;text-align:center}#loading-world[hidden]{display:none}#loading-world span{padding:18px 24px;border-radius:24px;border:1px solid #aec5df55;background:#101b28d9;box-shadow:inset 0 1px 3px #e6f4ff4a} @media(prefers-reduced-motion:reduce){#liquid-frame{transition:none}}
+#install{width:min(380px,calc(100% - 32px));max-height:calc(100dvh - 48px);margin:auto;padding:24px;border:1px solid #53677e;border-radius:28px;background:linear-gradient(145deg,#192431,#0c1118 80%);box-shadow:inset 0 1px 3px #ffffff38,0 12px 70px #000b;color:#f1f6fc;font-size:15px;line-height:1.5;color-scheme:dark;overscroll-behavior:contain}
+#install::backdrop{background:#01050abf}
+#install img{display:block;width:68px;height:68px;border-radius:17px;margin:0 auto 14px;box-shadow:0 0 0 1px #b9d1ef4d}
+#install h1{font-size:23px;margin:0;text-align:center;line-height:1.2;letter-spacing:-.7px;outline:none}
+#install p{color:#bbcadc;margin:12px 0 16px}
+#install ol{margin:14px 0 20px;list-style:none;padding:0;counter-reset:step}
+#install li{position:relative;padding-left:34px;margin:12px 0;color:#d4deeb;counter-increment:step}
+#install li:before{content:counter(step);position:absolute;left:0;top:0;width:23px;height:23px;border:1px solid #627992;border-radius:50%;font-size:13px;font-weight:600;line-height:22px;text-align:center}
+#install b{color:#fff;font-weight:600}
+#install button{width:100%;min-height:46px;border-radius:24px;border:1px solid #819ab9;font:600 16px system-ui;color:inherit;background:linear-gradient(155deg,#45566b,#18212e);box-shadow:inset 0 1px 4px #dceaff4a;cursor:pointer}
+#install-native:not([hidden]) + #install-dismiss{background:transparent;box-shadow:none;border:0;color:#bfd0e4;margin-top:8px}
+#install button:focus-visible{outline:2px solid #cce2ff;outline-offset:2px}
+</style></head>
+<body>
+<iframe id="player-frame" data-src="../docs/index.html" title="BETA · плеер, профиль и персонализация" allow="autoplay; fullscreen"></iframe>
+<iframe id="liquid-frame" title="BETA · три 3D-ядра Liquid" hidden allow="autoplay; fullscreen"></iframe>
+<div id="loading-world" hidden role="status"><span>Открываем Liquid…</span></div><button id="back" type="button" hidden aria-label="Вернуться на главный экран"><span aria-hidden="true">‹</span> На главную</button>
+<dialog id="install" aria-labelledby="install-title">
+ <img src="icons/beta-180.png" alt="" width="68" height="68">
+ <h1 id="install-title" tabindex="-1" autofocus>Установить BETA</h1>
+ <p>Открывай плеер с главного экрана в отдельном окне.</p>
+ <div id="install-apple" hidden>
+  <ol>
+   <li>Открой эту страницу в <b>Safari</b>.</li>
+   <li>Нажми <b>«Поделиться»</b> <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v12h16V10h-3"/></svg> и выбери <b>«На экран „Домой“»</b>.</li>
+   <li>Включи <b>«Открывать как веб-приложение»</b>, если есть такой пункт, и нажми <b>«Добавить»</b>.</li>
+  </ol>
+ </div>
+ <div id="install-android" hidden>
+  <ol>
+   <li>Открой эту страницу в <b>Chrome</b>.</li>
+   <li>В меню <b>⋮</b> нажми <b>«Добавить на главный экран»</b> или <b>«Установить приложение»</b>.</li>
+   <li>Подтверди установку BETA.</li>
+  </ol>
+ </div>
+ <div id="install-other" hidden>
+  <p><b>Android</b> · В Chrome открой меню ⋮ и выбери «Установить приложение».</p>
+  <p><b>iPhone</b> · В Safari нажми «Поделиться» → «На экран „Домой“» → «Добавить».</p>
+ </div>
+ <button id="install-native" type="button" hidden>Установить</button>
+ <button id="install-dismiss" type="button">Открыть BETA</button>
+</dialog>
+<script src="install.js?v=618af8ddac7d85c4"></script>
+<script>
+(function(){
+ 'use strict';
+ const player=document.getElementById('player-frame'),liquid=document.getElementById('liquid-frame'),back=document.getElementById('back'),loading=document.getElementById('loading-world');let wait=0,opening=false;
+ function showLiquid(){if(opening||!liquid.hidden)return;opening=true;back.hidden=false;loading.hidden=false;loading.firstElementChild.textContent='Открываем Liquid…';liquid.classList.remove('ready');liquid.hidden=false;player.contentWindow?.BetaSignatureOrb?.pause?.(true);liquid.src='liquid.html?v=8aff3fd368258e12';const started=performance.now();function check(){if(!opening)return;let ready=false;try{ready=!!liquid.contentWindow?.__betaV40}catch{}if(ready){opening=false;loading.hidden=true;liquid.classList.add('ready');player.hidden=true;return}if(performance.now()-started>12000){opening=false;loading.firstElementChild.textContent='Liquid не загрузился. Вернись на главную и попробуй снова.';return}wait=setTimeout(check,40)}wait=setTimeout(check,40);}
+ function showPlayer(){opening=false;clearTimeout(wait);player.hidden=false;player.contentWindow?.BetaSignatureOrb?.pause?.(false);liquid.hidden=true;liquid.classList.remove('ready');liquid.removeAttribute('src');back.hidden=true;loading.hidden=true;
+  try{const doc=player.contentDocument;const home=doc.querySelector('#bottomnav [data-action="nav"][data-view="home"]')||doc.querySelector('.nav [data-action="nav"][data-view="home"]');if(home)home.click();}catch(e){console.warn('BETA navigation',e)}
+ }
+ back.addEventListener('click',showPlayer);
+ player.addEventListener('load',()=>{
+  try{
+   const doc=player.contentDocument;
+   doc.addEventListener('click',event=>{const el=event.target;
+    if(el?.closest?.('[data-action="beta-install"]')){
+     event.preventDefault();event.stopPropagation();openBetaInstall();
+    }else if(el&&el.closest&&el.closest('[data-action="beta-open-world"]')){
+     event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();showLiquid();
+    }
+   },true);
+  }catch(e){console.error('BETA integration',e)}
+ });
+ const build='4baa671c7d2052a1';
+ const version=new URL(location.href).searchParams.get('v')||build;
+ const playerURL=new URL(player.dataset.src,location.href);
+ playerURL.searchParams.set('v',version);
+ if(version!==build)playerURL.searchParams.set('build',build);
+ player.src=playerURL.href;
+ window.__betaIntegration=()=>({screen:liquid.hidden?'player':'liquid',playerReady:!!player.contentWindow?.__betaPlayerDebug,liquidReady:!!liquid.contentWindow?.__betaV40,selected:!!localStorage.getItem('beta.liquid.selection.v1')});
+})();
+</script></body></html>
