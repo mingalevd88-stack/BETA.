@@ -1,0 +1,18 @@
+{
+  "appId": "com.mingalevd88.beta",
+  "appName": "BETA",
+  "webDir": "www",
+  "backgroundColor": "#030405",
+  "loggingBehavior": "debug",
+  "ios": {
+    "contentInset": "never",
+    "preferredContentMode": "mobile",
+    "scrollEnabled": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

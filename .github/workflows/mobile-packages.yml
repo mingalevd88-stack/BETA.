@@ -1,0 +1,80 @@
+name: BETA mobile packages
+on:
+  push:
+    branches: [build/mobile-packages]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            os: ubuntu-24.04
+            artifact: BETA-unsigned.apk
+          - platform: ios
+            os: macos-latest
+            artifact: BETA.ipa
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Package the local player and native icons
+        run: |
+          npm ci --no-fund --no-audit --ignore-scripts
+          npm run prepare:web
+          ./node_modules/.bin/cap add ${{ matrix.platform }}
+          node brand.mjs ${{ matrix.platform }}
+      - name: Assemble Android release for local signing
+        if: matrix.platform == 'android'
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release-unsigned.apk ../BETA-unsigned.apk
+          cd ..
+          unzip -tq BETA-unsigned.apk
+          unzip -p BETA-unsigned.apk assets/public/docs/index.html | cmp - www/docs/index.html
+      - name: Build ARM64 iPhone package for personal signing
+        if: matrix.platform == 'ios'
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -sdk iphoneos -derivedDataPath "$RUNNER_TEMP/Derived" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 build
+          mkdir Payload
+          cp -R "$RUNNER_TEMP/Derived/Build/Products/Release-iphoneos/App.app" Payload/
+          app=Payload/App.app
+          cmp www/docs/index.html "$app/public/docs/index.html"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mingalevd88.beta
+          test "$(plutil -extract DTPlatformName raw "$app/Info.plist")" = iphoneos
+          xcrun lipo -verify_arch arm64 "$app/App"
+          for lib in "$app"/Frameworks/*.framework "$app"/Frameworks/*.dylib; do
+            if [ -e "$lib" ]; then codesign --force --sign - --timestamp=none "$lib"; fi
+          done
+          codesign --force --sign - --timestamp=none "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          ditto -c -k --norsrc --keepParent Payload BETA.ipa
+          unzip -tq BETA.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}-${{ github.sha }}
+          path: mobile/${{ matrix.artifact }}
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0

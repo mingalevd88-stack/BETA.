@@ -1,3 +1,11 @@
 __pycache__/
 .venv/
 artifacts/
+/mobile/node_modules/
+/mobile/www/
+/mobile/ios/
+/mobile/android/
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
