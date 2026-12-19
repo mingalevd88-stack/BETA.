@@ -220,10 +220,12 @@
    vec3 d=reflect(vec3(0.,0.,-1.),n);
    float rim=pow(1.-abs(n.z),3.);
    float sky=smoothstep(-.1,.85,d.y);
-   float a=card(d.x+.48+.23*d.y,.15,.045)*card(d.y-.36,.4,.06)*smoothstep(-.3,.1,d.z);
-   float b=card(d.x-.69,.032,.035)*card(d.y-.17,.48,.12);
-   float c=card(d.y-.81+.14*d.x,.04,.05)*smoothstep(-.8,.2,d.z);
-   float floorLight=card(d.y+.67-.15*d.x,.06,.12)*smoothstep(-.75,.4,d.z);
+   // Broaden the reflected lights on the glass without blurring the cuts.
+   float spread=liquid?0.:.115;
+   float a=card(d.x+.48+.23*d.y,.15-.4*spread,.045+spread)*card(d.y-.36,.4-.4*spread,.06+spread)*smoothstep(-.3,.1,d.z);
+   float b=card(d.x-.69,.032-.18*spread,.035+.65*spread)*card(d.y-.17,.48,.12+spread);
+   float c=card(d.y-.81+.14*d.x,.04-.2*spread,.05+.65*spread)*smoothstep(-.8,.2,d.z);
+   float floorLight=card(d.y+.67-.15*d.x,.06-.25*spread,.12+spread)*smoothstep(-.75,.4,d.z);
    float light=1.1*a+.84*b+.65*c+.32*floorLight;
    vec3 color;
    if(liquid){
@@ -233,7 +235,8 @@
     bounce-=.37*card(d.x+.18*d.y-.25,.07,.17)*smoothstep(.0,.45,d.z);
     color=vec3(.94,.97,1.)*max(.035,bounce)+light+.27*rim;
    }else{
-    float gloss=(.36+.56*rim)*light+.065*sky+.10*rim;
+    float diffuse=max(0.,dot(n,vec3(-.4,.7,.59)));
+    float gloss=(.26+.44*rim)*light+.064*sky+.085*rim+.022*diffuse;
     color=vec3(.012,.017,.024)+vec3(.84,.92,1.)*gloss+vec3(.95,.39,.11)*warmth;
    }
    gl_FragColor=vec4(color,1.);
@@ -316,11 +319,16 @@
      depth[index]=z;
      const nx=w*tri[3]+u*tri[10]+v*tri[17],ny=w*tri[4]+u*tri[11]+v*tri[18],nz=w*tri[5]+u*tri[12]+v*tri[19];
      const inv=1/max(.0001,nx*nx+ny*ny+nz*nz),dx=2*nz*nx*inv,dy=2*nz*ny*inv,dz=2*nz*nz*inv-1;
-     const light=(dz>-.3&&abs(dx+.48+.23*dy)<.18&&abs(dy-.36)<.45?1:0)+
-      .85*smooth(.08,.03,abs(dx-.69))+.6*smooth(.09,.03,abs(dy-.81+.14*dx));
+     const light=liquid||rings?
+      (dz>-.3&&abs(dx+.48+.23*dy)<.18&&abs(dy-.36)<.45?1:0)+
+       .85*smooth(.08,.03,abs(dx-.69))+.6*smooth(.09,.03,abs(dy-.81+.14*dx)):
+      1.1*smooth(.264,.104,abs(dx+.48+.23*dy))*smooth(.529,.354,abs(dy-.36))*smooth(-.3,.1,dz)+
+       .84*smooth(.121,.011,abs(dx-.69))*smooth(.715,.48,abs(dy-.17))+
+       .65*smooth(.142,.017,abs(dy-.81+.14*dx))*smooth(-.8,.2,dz)+
+       .32*smooth(.266,.031,abs(dy+.67-.15*dx))*smooth(-.75,.4,dz);
      const rim=(1-abs(nz)*sqrt(inv))**3,heat=w*tri[6]+u*tri[13]+v*tri[20];
      const m=liquid||rings?.055+.64*smooth(.04,.44,abs(dy+.31*dx+.08*dz))+.23*max(0,dy)+light+.27*rim:
-      .017+(.36+.56*rim)*light+.065*max(0,dy)+.10*rim;
+      .017+(.26+.44*rim)*light+.064*smooth(-.1,.85,dy)+.085*rim+.022*max(0,(-.4*nx+.7*ny+.59*nz)*sqrt(inv));
      const p=index*4;
      if(rings){
       const core=heat<-.5,gold=kind==='aurora';
