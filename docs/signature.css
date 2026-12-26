@@ -119,3 +119,136 @@ html[data-id-nav-labels=off] .id-stage-nav{min-height:max(44px,calc(var(--id-nav
  #main:has(.id-tabs){touch-action:pan-y pinch-zoom}
 }
 html .hero-orb[data-orb-renderer],html .id-stage-orb[data-orb-renderer]{background:none!important;box-shadow:none!important;border-radius:0!important;mix-blend-mode:normal;animation:none!important}
+
+/* Size the studio against the usable column between the desktop sidebars. */
+#main:has(.id-studio){container-type:inline-size}
+html .id-studio{grid-template-columns:minmax(0,1fr);align-items:start}
+html .id-stage{position:relative;top:auto}
+html .id-studio-cats{grid-column:1/-1;grid-row:3;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr))}
+html .id-studio-cat{padding:10px;flex-direction:row;align-items:center;min-height:48px}
+html .id-studio-cat svg{flex:none}
+html .id-studio-top,html .id-studio-presets,html .id-studio-note,html .id-studio>.id-reset{grid-column:1/-1}
+html .id-studio-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+html .id-studio-presets .id-preset{justify-content:center;min-width:0;padding:6px;gap:5px}
+html .id-studio-groups>:not([hidden]){margin-top:0;margin-bottom:16px}
+html .id-stage-sub{max-width:65%;min-height:32px}
+html .id-stage-orb{top:40px;height:auto;aspect-ratio:1}
+html .id-stage-track>div{min-width:0;overflow-wrap:anywhere}
+html .id-stage-title,html .id-stage-sub,html .id-studio-top h2{overflow-wrap:anywhere}
+html .id-stage-play{width:44px;height:44px}
+html.has-wallpaper .id-stage:after{opacity:calc(1 - var(--wall-dark))}
+html .setting-row:has(.wallpaper-actions,.swatches),html .setting-group .setting-row:has(.ux-choices){display:grid;grid-template-columns:minmax(0,1fr)}
+html .wallpaper-actions,html .swatches{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px}
+html .swatches .swatch{width:34px;height:34px}
+html .setting-row>.secondary,html .setting-row>.pill,html .setting-row .switch{flex:none}
+html .id-choice-trigger{min-width:0;max-width:100%}
+html .id-control:has(.id-choice-trigger){min-width:0}
+html .setting-row small{color:#adbaca}
+html .id-tabs button:focus-visible,html #bottomnav button:focus-visible{outline-offset:-3px}
+html .id-avatar{background-position:center;background-size:cover}
+html .id-profile.has-cover:before{background:linear-gradient(180deg,#080b10b3,rgba(8,11,16,max(.78,var(--id-glass-deep-alpha))) 92%)}
+html .id-profile .id-name>div:last-child{max-width:100%}
+html .id-layout-choices button,html .id-photo-row button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+html .id-stats small{display:block}
+#id-favourites .track-row .row-actions button{min-width:36px;min-height:44px}
+#id-favourites .track-row .track-info strong{white-space:normal;overflow-wrap:anywhere}
+#id-favourites .track-no{display:none}
+#id-favourites .secondary{margin-top:10px}
+@container (min-width:680px){
+ html .id-studio{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}
+ html .id-stage{position:sticky;top:10px;grid-column:1}
+ html .id-studio-groups{grid-column:2}
+}
+@container (max-width:679px){
+ html .id-studio:has([data-category=home][aria-pressed=true]) .id-stage{min-height:118px}
+ html .id-studio:has([data-category=home][aria-pressed=true]) .id-stage :is(.id-stage-head,.id-stage-search,.id-stage-track,.id-stage-nav){display:none}
+ html .id-studio:has([data-category=home][aria-pressed=true]) .id-stage-orb{top:50%;translate:0 -50%;width:108px;max-width:34%}
+ html .id-studio:has([data-category=home][aria-pressed=true]) .id-stage-title{max-width:60%}
+}
+@container (max-width:390px){
+ html .setting-group .setting-row:has(>.secondary,>.pill,.id-choice-trigger){display:grid;grid-template-columns:minmax(0,1fr)}
+ html .id-choice-trigger{width:100%}
+ html .setting-row>.pill{justify-self:start}
+ html .id-preset-dot{display:none}
+ html .id-studio-top h2{font-size:calc(20px * var(--id-font))}
+}
+
+/* The same background layer sits behind the sample and the live player. */
+html #player,html .id-stage-track{isolation:isolate;background:transparent;position:relative;box-sizing:border-box}
+html #player::before,html .id-stage-track::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+ background:linear-gradient(120deg,rgba(var(--id-raised,36,47,60),var(--id-glass)),rgba(var(--id-base,13,20,28),var(--id-glass-deep-alpha))),var(--signature-wave) center 62%/cover;
+ opacity:var(--id-panel-alpha,1)
+}
+.id-player-sample{margin:12px 14px 0;background:var(--user-wallpaper,none) center/cover;border-radius:var(--id-radius)}
+.id-player-sample svg{margin-left:auto}
+html .id-stage-track{min-height:var(--id-player,64px);padding-block:7px}
+html .id-slider .id-rail{box-shadow:inset 0 1px 2px #fff9,inset 0 -1px 2px #17283b80,0 0 7px #b1dbff36}
+html .id-slider .id-fill{box-shadow:inset 0 1px 1px #fffe,0 0 8px #c5e0ff57}
+html .id-slider .id-knob{box-shadow:0 1px 5px #0008,0 0 8px #c5e0ff80,inset 0 1px 2px #fff9}
+html .setting-group .id-control output{flex:0 0 56px;white-space:nowrap}
+html:has(.id-slider.dragging) :is(.id-stage,.id-stage *,.setting-group,button){transition:none!important}
+
+/* Use the same scale on the controls and the surfaces they configure. */
+html .id-profile h2,html .id-stats strong{font-size:calc(21px * var(--id-font))}
+html .id-tabs button,html .id-studio-cat,html .id-preset,html .id-stage-search,html .id-studio-note,
+html .id-profile-bio,html .id-note,html .id-choice-trigger,html .id-import p,html .id-profile-editor label,
+html .track-info strong,html .p-meta strong,html .tab,html .chip,html .mood,html .search-box input,
+html .theme-section>p,html .id-edit-profile,html .setting-group .secondary{font-size:calc(12px * var(--id-font))}
+html .setting-group h3,html .id-option-name{font-size:calc(15px * var(--id-font))}
+html .id-stats small,html .track-info small,html .p-meta small,html .theme-card small,html .theme-status{font-size:calc(10px * var(--id-font))}
+html .theme-card strong{font-size:calc(12px * var(--id-font))}
+html .theme-card :is(strong,small,.theme-status){max-width:100%;overflow-wrap:anywhere;white-space:normal}
+html .np-title{font-size:calc(clamp(20px,5vw,28px) * var(--id-font))}
+html .section-heading{flex-wrap:wrap;row-gap:8px}
+html .tabs:has([data-action=lib-tab]){flex-wrap:wrap}
+html .tabs [data-action=lib-tab]{flex:1 0 auto;min-height:44px}
+@media(max-width:520px){
+ html .tabs:has([data-action=lib-tab]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ html .tabs [data-action=lib-tab]{padding-inline:6px;white-space:normal;overflow-wrap:anywhere}
+}
+html .section-heading h2{min-width:0;overflow-wrap:anywhere}
+html .id-stage-nav small{min-width:0}
+@media(max-width:660px){
+ :root{--player:calc(var(--id-player,64px) + 10px)}
+ html #player{position:absolute;height:var(--id-player,64px);padding-block:5px}
+ html #player .song-art{height:44px;width:44px}
+ html #player .p-current{gap:6px}
+ html .hero h1{font-size:calc(12px * var(--id-font))}
+ html .hero-buttons .primary{font-size:calc(15px * var(--id-font));max-width:100%;white-space:normal;padding-inline:16px}
+ html .mood{font-size:calc(10px * var(--id-font))}
+ html .setting-group .setting-row{padding-inline:14px}
+ html .id-tabs button{font-size:calc(11px * var(--id-font))}
+ html .id-studio-presets .id-preset{font-size:calc(11px * var(--id-font))}
+ html .theme-grid{gap:7px}
+ html .id-stats{gap:6px}
+ html .id-stats small{font-size:calc(9px * var(--id-font))}
+ html .id-profile-editor .secondary{padding-inline:9px}
+}
+@media(max-width:380px){
+ html .id-stats{grid-template-columns:1fr!important;gap:0;margin-top:12px}
+ html .id-stats>div{padding:6px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--id-rim)}
+ html .id-stats strong{order:1;font-size:calc(14px * var(--id-font))}
+ html .id-stats small{font-size:calc(12px * var(--id-font))}
+ html .theme-card{display:grid;grid-template-columns:76px minmax(0,1fr);column-gap:12px;align-items:center;padding:8px}
+ html .theme-grid{grid-template-columns:1fr}
+ html .theme-card .theme-image{grid-row:1/4;align-self:center}
+ html .theme-card :is(strong,small,.theme-status){margin:0}
+ html .id-stage{padding:14px}
+ html .id-stage-cover{width:32px;height:32px}
+ html .id-stage-sub{max-width:62%}
+ html .id-stage-track{gap:7px}
+}
+.id-player-slot{display:grid;align-items:center;min-height:100px}
+html .id-player-sample{margin-top:0}
+html .id-control:has(.switch,input[type=color]){flex:none}
+html .setting-row:has(.id-choice-trigger)>:last-child{flex:0 0 42%;min-width:0}
+html .setting-row .secondary,html .id-edit-profile,html .id-import button{min-height:44px}
+html .setting-row .secondary svg{flex:none}
+html .id-control :is(.switch,input[type=color]){min-width:44px}
+html .id-control .switch{min-width:54px}
+html .id-studio:has(.id-slider.dragging){overflow-anchor:none}
+html .id-player-sample .id-stage-track{height:var(--id-player,64px)}
+.id-swipe-peek{display:flow-root;position:absolute;pointer-events:none;will-change:translate}
+html:not([data-ux-orb=original]) .id-swipe-peek .id-stage-orb{visibility:hidden}
+html .id-stage{scroll-margin-block-start:8px}

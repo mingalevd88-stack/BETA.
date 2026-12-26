@@ -353,3 +353,200 @@ class MobilePreview(unittest.TestCase):
             self.assertEqual(liquid.evaluate('window.__betaV40().activeMood'), name)
             self.page.locator('#back').click()
             expect(f.locator('#liquid-selection strong')).to_have_text(name)
+
+    def studio(self, category):
+        self.nav('settings')
+        self.f.locator('.id-tabs [data-tab=personal]').click()
+        expect(self.f.locator('.id-swipe-outgoing')).to_have_count(0)
+        self.f.locator(f'[data-category={category}]').click()
+
+    def test_identity_profile_photos_keyboard_and_live_likes(self):
+        self.page.emulate_media(reduced_motion='reduce')
+        self.open()
+        f = self.f
+        f.locator('#fileinput').set_input_files({'name': 'Artist - Local.wav', 'mimeType': 'audio/wav', 'buffer': tone()})
+        f.wait_for_function('window.__betaPlayerDebug().imported===1')
+        self.nav('library')
+        f.locator('.track-row [data-action=like]').first.click()
+        self.nav('settings')
+        expect(f.locator('.id-stats strong')).to_have_text(['1', '0', '1'])
+        f.locator('[data-action=id-edit-profile]').click()
+        name = 'Мой <профиль> ' + 'Я'*26
+        f.locator('#id-profile-name').fill(name)
+        f.locator('#id-profile-bio').fill('Музыка'*25)
+        for key in ('avatar', 'cover'):
+            f.locator(f'#id-{key}-file').set_input_files(ROOT / 'app/icons/beta-192.png')
+            f.wait_for_function("k=>JSON.parse(localStorage['beta.identity.profile.v1'])[k].startsWith('data:image/jpeg')", arg=key)
+        f.locator('[data-action=id-profile-layout][data-layout=center]').click()
+        f.locator('[data-action=id-profile-done]').click()
+        tab = f.locator('.id-tabs [data-tab=profile]')
+        tab.press('ArrowRight')
+        expect(f.locator('.id-tabs [data-tab=personal]')).to_be_focused()
+        self.page.keyboard.press('End')
+        expect(f.locator('.id-import')).to_be_visible()
+        self.page.keyboard.press('Home')
+        expect(tab).to_be_focused()
+        expect(f.locator('.id-swipe-layer')).to_have_count(0)
+        self.open()
+        self.nav('settings')
+        f = self.f
+        expect(f.locator('.id-profile.has-cover .id-avatar.has-photo')).to_be_visible()
+        expect(f.locator('.id-profile h2')).to_have_text(name)
+        expect(f.locator('.id-profile-bio')).to_have_text('Музыка'*25)
+        expect(f.locator('.id-profile')).to_have_attribute('data-layout', 'center')
+        self.assertTrue(f.locator('.id-profile').evaluate('e=>e.scrollWidth<=e.clientWidth+1'))
+        expect(f.locator('#id-favourites')).to_contain_text('Local')
+        f.locator('#id-favourites [data-action=like]').click()
+        expect(f.locator('.id-stats strong')).to_have_text(['0', '0', '1'])
+        expect(f.locator('#id-favourites .track-row')).to_have_count(0)
+        expect(f.locator('#id-favourites [data-view=search]')).to_be_visible()
+
+    def test_identity_custom_reselect_materials_and_failed_image_write(self):
+        self.page.emulate_media(reduced_motion='reduce')
+        self.open()
+        self.studio('home')
+        f = self.f
+        def upload(path):
+            with self.page.expect_file_chooser() as picker:
+                f.locator('[data-action=ux-orb-upload]').click()
+            picker.value.set_files(ROOT / path)
+
+        upload('app/icons/beta-192.png')
+        custom = f.locator('[data-kind=orb][data-value=custom]')
+        expect(custom).to_have_attribute('aria-pressed', 'true')
+        photo = f.evaluate("JSON.parse(localStorage['beta.ux.v1']).orbPhoto")
+        self.assertTrue(photo.startswith('data:image/jpeg'))
+        for kind in ('signature', 'aurora', 'obsidian', 'obsidian2', 'crystal', 'original', 'custom'):
+            b = f.locator(f'[data-kind=orb][data-value={kind}]')
+            b.click()
+            expect(b).to_have_attribute('aria-pressed', 'true')
+            expect(f.locator('[data-kind=orb][aria-pressed=true]')).to_have_count(1)
+            orb = f.locator('.id-stage-orb')
+            self.assertEqual(orb.get_attribute('data-preview-material'), None if kind == 'original' else kind)
+            expect(orb.locator('canvas')).to_have_count(0 if kind == 'original' else 1)
+            self.assertEqual(f.evaluate("JSON.parse(localStorage['beta.ux.v1']).orb"), kind)
+            self.nav('home')
+            expect(f.locator('html')).to_have_attribute('data-ux-orb', kind)
+            expect(f.locator('.hero-orb canvas')).to_have_count(0 if kind == 'original' else 1)
+            self.studio('home')
+        f.evaluate("""()=>{const set=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){
+            if(k==='beta.ux.v1')throw new DOMException('Full','QuotaExceededError');set.call(this,k,v)}}""")
+        upload('app/icons/beta-180.png')
+        expect(f.locator('#toast')).to_contain_text('Не удалось сохранить')
+        self.open()
+        expect(self.f.locator('html')).to_have_attribute('data-ux-orb', 'custom')
+        self.assertEqual(self.f.evaluate("JSON.parse(localStorage['beta.ux.v1']).orbPhoto"), photo)
+        expect(self.f.locator('.hero-orb canvas')).to_have_count(1)
+
+    def test_identity_player_live_drag_and_recovery(self):
+        self.page.emulate_media(reduced_motion='reduce')
+        self.open()
+        f = self.f
+        f.locator('#fileinput').set_input_files({'name': 'QA - Sample.wav', 'mimeType': 'audio/wav', 'buffer': tone()})
+        f.wait_for_function('window.__betaPlayerDebug().imported===1')
+        self.nav('library')
+        f.locator('.track-row').first.click()
+        expect(f.locator('#player')).to_be_visible()
+        self.studio('nav')
+        for key in ('idPlayer', 'idTransparency', 'idScale'):
+            if key == 'idScale':
+                f.locator('[data-category=type]').click()
+            control = f.locator(f'[data-id-setting={key}]')
+            start = control.input_value()
+            rail = control.locator('..').locator('.id-rail')
+            rail.evaluate("r=>r.scrollIntoView({block:'center'})")
+            box = rail.bounding_box()
+            mouse = self.page.mouse
+            mouse.move(box['x']+box['width']*.15, box['y']+4)
+            mouse.down()
+            mouse.move(box['x']+box['width']*.95, box['y']+4, steps=6)
+            f.wait_for_function("""key=>parseInt(document.querySelector('[data-id-output='+key+']').textContent)>
+                ({idPlayer:80,idTransparency:40,idScale:119})[key]""", arg=key)
+            expect(control).to_have_value(start)
+            self.assertAlmostEqual(rail.bounding_box()['y'], box['y'], delta=2, msg=key)
+            self.assertTrue(f.evaluate("""()=>document.querySelector('#main').getBoundingClientRect().bottom<=
+                document.querySelector('#player').getBoundingClientRect().top+1"""), key)
+            if key != 'idScale':
+                self.assertTrue(f.evaluate("""()=>{const player=document.querySelector('#player'), sample=document.querySelector('.id-player-sample .id-stage-track');
+                  return player.offsetHeight===sample.offsetHeight &&
+                    getComputedStyle(player,'::before').opacity===getComputedStyle(sample,'::before').opacity}"""), key)
+            else:
+                self.assertGreater(f.locator('#player .p-meta strong').evaluate("e=>parseFloat(getComputedStyle(e).fontSize)"), 14)
+            mouse.up()
+            self.assertNotEqual(control.input_value(), start)
+        self.open()
+        prefs = self.f.evaluate("JSON.parse(localStorage['beta.player.settings'])")
+        self.assertGreater(prefs['idPlayer'], 80)
+        self.assertGreater(prefs['idTransparency'], 40)
+        self.assertGreater(prefs['idScale'], 119)
+        self.assertEqual(self.f.evaluate("window.__betaPlayerDebug().imported"), 1)
+
+    def test_identity_layout_and_legacy_storage(self):
+        self.page.emulate_media(reduced_motion='reduce')
+        # Seed the old format before startup. A running page flushes its own
+        # preferences and clock when hidden, overwriting externally injected data.
+        self.page.add_init_script("""if(location.pathname.endsWith('/docs/index.html') && !localStorage['beta.player.settings']){
+          localStorage['beta.player.settings']=JSON.stringify({idScale:125,idIcon:28,idNav:54,idFont:'mono',
+            idRadius:32,accent:null,volume:800,idGlass:67,theme:'deep',idLabels:false,unrelated:'keep'});
+          localStorage['beta.ux.v1']=JSON.stringify({orb:'crystal',layout:'list',listen:3600});
+        }""")
+        self.open()
+        f = self.f
+        expect(f.locator('#bottomnav').get_by_role('button', name='Профиль')).to_be_visible()
+        expect(f.locator('html')).to_have_attribute('data-theme', 'deep')
+        self.studio('material')
+        expect(f.locator('[data-id-setting=idGlass]')).to_have_value('67')
+        f.locator('[data-setting=wallDark]').press('End')
+        f.locator('#wallpaperinput').set_input_files(ROOT / 'app/icons/beta-192.png')
+        f.wait_for_function("document.documentElement.classList.contains('has-wallpaper')")
+        for width in (320, 360, 393, 430, 768, 1024, 1366):
+            self.page.set_viewport_size({'width':width, 'height':568 if width<400 else 852})
+            for category in ('material', 'home', 'type', 'nav', 'search', 'motion', 'sound'):
+                f.locator(f'[data-category={category}]').click()
+                errors = f.locator('.id-studio').evaluate("""s=>{
+                  const a=s.querySelector('.id-stage').getBoundingClientRect(),
+                    b=s.querySelector('.id-studio-groups').getBoundingClientRect();
+                  const issues=[...s.querySelectorAll('button,.setting-group,.id-stage,.id-studio-presets,.id-studio-cats,.id-control,.theme-card strong,.theme-status')]
+                    .filter(el=>el.clientWidth && el.scrollWidth>el.clientWidth+2)
+                    .map(el=>el.className+':'+el.innerText.slice(0,20));
+                  if(Math.min(a.right,b.right)>Math.max(a.left,b.left)+1 &&
+                     Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top)+1)issues.push('preview overlap');
+                  return issues
+                }""")
+                self.assertEqual(errors, [], (width,category,errors))
+        self.page.set_viewport_size({'width':320,'height':640})
+        self.open()
+        f = self.f
+        expect(f.locator('html')).to_have_class('has-wallpaper')
+        self.assertEqual(f.evaluate("JSON.parse(localStorage['beta.player.settings']).wallDark"),90)
+        self.assertEqual(f.evaluate("JSON.parse(localStorage['beta.player.settings']).unrelated"),'keep')
+        self.nav('settings')
+        expect(f.locator('[data-ux-listen]')).to_have_text('1 ч 0 мин')
+
+    def test_identity_swipe_cancel_and_full_favourites(self):
+        self.page.add_init_script("""if(location.pathname.endsWith('/docs/index.html')){
+          const known=Array.from({length:10},(_,i)=>({id:'saved'+i,source:'audius',
+            artist:'Artist',title:'Saved '+i,duration:150}));
+          localStorage['beta.player.state']=JSON.stringify({known,liked:known.map(t=>t.id),
+            collection:'prev',playlists:[{id:'prev',name:'Previous',ids:['saved1']}]});
+          localStorage['beta.player.settings']=JSON.stringify({idScale:125,idFont:'mono'});
+        }""")
+        self.open()
+        self.nav('settings')
+        f = self.f
+        tabs = f.locator('.id-tabs')
+        tabs.evaluate("""el=>{for(const [type,x] of [['start',260],['move',95]]){
+          const t={identifier:1,clientX:x,clientY:100},e=new Event('touch'+type,{bubbles:true,cancelable:true});
+          Object.assign(e,{touches:[t],changedTouches:[t]});el.dispatchEvent(e)}}""")
+        peek = f.locator('.id-swipe-peek')
+        expect(peek.locator('.id-studio')).to_be_visible()
+        self.assertTrue(peek.evaluate("""e=>e.inert&&!e.querySelector('[id]')&&
+            e.getBoundingClientRect().left>0&&e.getBoundingClientRect().left<innerWidth"""))
+        tabs.evaluate("el=>el.dispatchEvent(new Event('touchcancel',{bubbles:true}))")
+        expect(f.locator('.id-swipe-peek,.id-swipe-layer')).to_have_count(0)
+        expect(f.locator('#id-favourites .track-row')).to_have_count(8)
+        f.locator('[data-action=id-all-likes]').click()
+        expect(f.locator('[data-action=lib-tab].active')).to_have_text('Избранное')
+        expect(f.locator('#main .track-row')).to_have_count(10)
+        self.assertTrue(f.locator('[data-action=lib-tab]').evaluate_all(
+            'buttons=>buttons.every(b=>b.scrollWidth<=b.clientWidth+1)'))
