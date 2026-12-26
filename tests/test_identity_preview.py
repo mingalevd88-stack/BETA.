@@ -86,7 +86,7 @@ class IdentityPreviewQA(unittest.TestCase):
     def test_studio_presets_and_groups(self):
         p=self.page
         expect(p.locator('.id-stage')).to_be_visible()
-        expect(p.locator('[data-action="id-studio-category"]')).to_have_count(7)
+        expect(p.locator('[data-action="id-studio-category"]')).to_have_count(8)
         home=p.locator('[data-studio-category="home"]')
         expect(home).to_be_hidden()
         p.locator('[data-action="id-studio-category"][data-category="home"]').click()
@@ -138,8 +138,8 @@ class IdentityPreviewQA(unittest.TestCase):
         shell.scroll_into_view_if_needed()
         knob=shell.locator('.id-knob')
         rail=shell.locator('.id-rail')
-        self.assertAlmostEqual(knob.bounding_box()['width'],22,delta=.5)
-        self.assertAlmostEqual(rail.bounding_box()['height'],8,delta=.5)
+        self.assertAlmostEqual(knob.bounding_box()['width'],16,delta=.5)
+        self.assertAlmostEqual(rail.bounding_box()['height'],5,delta=.5)
         self.assertGreaterEqual(shell.bounding_box()['height'],44)
         box=knob.bounding_box()
         center=box['x']+box['width']/2
@@ -271,10 +271,10 @@ class IdentityPreviewQA(unittest.TestCase):
             p.set_viewport_size({'width':width,'height':852})
             shell.scroll_into_view_if_needed()
             self.assertEqual(shell.bounding_box()['height'],44)
-            self.assertEqual(shell.locator('.id-rail').bounding_box()['height'],8)
+            self.assertEqual(shell.locator('.id-rail').bounding_box()['height'],5)
             knob=shell.locator('.id-knob').bounding_box()
-            self.assertEqual(knob['width'],22)
-            self.assertEqual(knob['height'],22)
+            self.assertEqual(knob['width'],16)
+            self.assertEqual(knob['height'],16)
             self.assertEqual(shell.evaluate("el=>getComputedStyle(el).touchAction"),'pan-y')
 
 
@@ -432,7 +432,7 @@ class IdentityPreviewQA(unittest.TestCase):
         p.locator('[data-action="id-studio-category"][data-category="type"]').click()
         knob=p.locator('[data-id-setting="idScale"]').locator('..').locator('.id-knob')
         shape=knob.evaluate("el=>{const s=getComputedStyle(el);return {w:el.offsetWidth,h:el.offsetHeight,r:s.borderTopLeftRadius,overflow:s.overflow}}")
-        self.assertEqual(shape,{'w':22,'h':22,'r':'50%','overflow':'hidden'})
+        self.assertEqual(shape,{'w':16,'h':16,'r':'50%','overflow':'hidden'})
 
     def test_orb_reuses_identical_custom_mount_and_stops_removed_renderer(self):
         p=self.page

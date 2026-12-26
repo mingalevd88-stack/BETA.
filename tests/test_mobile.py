@@ -496,12 +496,13 @@ class MobilePreview(unittest.TestCase):
         expect(f.locator('html')).to_have_attribute('data-theme', 'deep')
         self.studio('material')
         expect(f.locator('[data-id-setting=idGlass]')).to_have_value('67')
+        f.locator('[data-category=wallpaper]').click()
         f.locator('[data-setting=wallDark]').press('End')
         f.locator('#wallpaperinput').set_input_files(ROOT / 'app/icons/beta-192.png')
         f.wait_for_function("document.documentElement.classList.contains('has-wallpaper')")
         for width in (320, 360, 393, 430, 768, 1024, 1366):
             self.page.set_viewport_size({'width':width, 'height':568 if width<400 else 852})
-            for category in ('material', 'home', 'type', 'nav', 'search', 'motion', 'sound'):
+            for category in ('material', 'wallpaper', 'home', 'type', 'nav', 'search', 'motion', 'sound'):
                 f.locator(f'[data-category={category}]').click()
                 errors = f.locator('.id-studio').evaluate("""s=>{
                   const a=s.querySelector('.id-stage').getBoundingClientRect(),
@@ -550,3 +551,156 @@ class MobilePreview(unittest.TestCase):
         expect(f.locator('#main .track-row')).to_have_count(10)
         self.assertTrue(f.locator('[data-action=lib-tab]').evaluate_all(
             'buttons=>buttons.every(b=>b.scrollWidth<=b.clientWidth+1)'))
+
+    def test_identity_wallpaper_all_views_and_undo(self):
+        self.page.emulate_media(reduced_motion='reduce')
+        self.open()
+        self.studio('wallpaper')
+        f = self.f
+        expect(f.get_by_role('button', name='Фон приложения', exact=True)).to_be_visible()
+        f.locator('[data-action=wallpaper-clear]').click()
+        expect(f.locator('[data-wall-label]')).to_contain_text('Светлый металл')
+        with self.page.expect_file_chooser() as picker:
+            f.get_by_role('button', name='Своё фото', exact=True).click()
+        picker.value.set_files(ROOT / 'app/icons/beta-192.png')
+        expect(f.locator('[data-wall-label]')).to_contain_text('Своё фото')
+        photo = f.evaluate("localStorage['beta.signature.wallpaper']")
+        self.assertTrue(photo.startswith('data:image/jpeg'))
+        f.locator('[data-action=wallpaper-reset]').click()
+        expect(f.locator('html')).not_to_have_class('has-wallpaper')
+        f.locator('.id-studio-top [data-action=id-undo]').click()
+        self.assertEqual(f.evaluate("localStorage['beta.signature.wallpaper']"), photo)
+        expect(f.locator('.id-wall-sample')).to_be_visible()
+        self.assertTrue(f.locator('.id-wall-sample').evaluate(
+            "e=>getComputedStyle(e).backgroundImage.includes(localStorage['beta.signature.wallpaper'])"))
+        self.open()
+        for width,height in ((320,568),(430,890),(850,390)):
+            self.page.set_viewport_size({'width':width,'height':height})
+            for view in ('home','search','library','settings'):
+                self.f.locator(f'[data-action=nav][data-view={view}]:visible').first.click()
+                self.f.wait_for_function("v=>window.__betaPlayerDebug().view===v",arg=view)
+                self.assertTrue(self.f.evaluate("""photo=>{
+                    const s=getComputedStyle(document.body,'::before');
+                    return s.backgroundImage.includes(photo)&&s.position==='fixed'&&
+                      s.backgroundSize.endsWith('cover')&&s.backgroundRepeat.endsWith('no-repeat')&&
+                      [s.left,s.right,s.top,s.bottom].every(v=>v==='0px')
+                }""",photo),(width,view))
+
+    def test_identity_glass_migration_and_appearance_undo(self):
+        self.page.emulate_media(reduced_motion='reduce')
+        self.open()
+        f = self.f
+        expect(f.locator('html')).to_have_attribute('data-id-nav-glass','on')
+        self.studio('nav')
+        toggle = f.locator('[data-key=idGlassNav]')
+        expect(toggle).to_have_attribute('aria-checked','true')
+        self.assertTrue(f.locator('#bottomnav').evaluate("e=>getComputedStyle(e).backgroundImage!=='none'"))
+        toggle.click()
+        expect(f.locator('html')).to_have_attribute('data-id-nav-glass','off')
+        f.locator('[data-id-setting=idTransparency]').press('End')
+        f.locator('[data-category=material]').click()
+        f.locator('[data-id-setting=idGlass]').press('Home')
+        self.open()
+        f = self.f
+        expect(f.locator('html')).to_have_attribute('data-id-nav-glass','off')
+        self.studio('material')
+        undo = f.locator('.id-studio-top [data-action=id-undo]')
+        expect(undo).to_be_disabled()
+        expect(f.locator('[data-id-setting=idGlass]')).to_have_value('55')
+        expect(f.locator('[data-id-setting=idTransparency]')).to_have_value('50')
+        expect(f.locator('.theme-section h2')).to_have_text('Стиль всего приложения')
+        f.locator('[data-preset=deep]').click()
+        expect(f.locator('html')).to_have_attribute('data-id-nav-glass','off')
+        expect(f.locator('html')).to_have_attribute('data-theme','deep')
+        undo.click()
+        expect(f.locator('html')).to_have_attribute('data-theme','metal')
+        expect(f.locator('[data-id-setting=idGlass]')).to_have_value('55')
+        expect(undo).to_be_disabled()
+        f.locator('[data-category=home]').click()
+        expect(f.locator('[data-studio-category=home] h3')).to_have_text('Материал сферы')
+        f.locator('[data-kind=orb][data-value=signature]').click()
+        f.locator('[data-kind=orb][data-value=crystal]').click()
+        undo.click()
+        expect(f.locator('.id-stage-orb')).to_have_attribute('data-preview-material','signature')
+        expect(f.locator('[data-value=signature]')).to_have_attribute('aria-pressed','true')
+        f.locator('[data-category=material]').click()
+        f.locator('[data-theme-id=clear]').click()
+        expect(f.locator('.id-stage-orb')).to_have_attribute('data-preview-material','signature')
+        f.locator('[data-id-setting=idGlass]').press('End')
+        undo.click()
+        expect(f.locator('html')).to_have_attribute('data-theme','clear')
+        self.assertEqual(f.evaluate("getComputedStyle(document.querySelector('.id-stage')).getPropertyValue('--id-glass').trim()"), '0.55')
+        self.open()
+        prefs = self.f.evaluate("JSON.parse(localStorage['beta.player.settings'])")
+        self.assertEqual((prefs['theme'],prefs['idGlass'],prefs['idGlassNav'],prefs['idTransparency']),
+                         ('clear',55,False,50))
+        expect(self.f.locator('html')).to_have_attribute('data-ux-orb','signature')
+
+    def test_identity_swipe_reuses_panel_interrupt_and_scroll(self):
+        self.open()
+        self.nav('settings')
+        f = self.f
+        tabs = f.locator('.id-tabs')
+        result = tabs.evaluate("""async bar=>{
+          const frame=()=>new Promise(r=>requestAnimationFrame(r));
+          const fire=(type,x,y=90)=>{
+            const t={identifier:8,clientX:x,clientY:y},e=new Event('touch'+type,{bubbles:true,cancelable:true});
+            Object.assign(e,{touches:type==='end'?[]:[t],changedTouches:[t]});
+            return bar.dispatchEvent(e)
+          };
+          await frame();await frame();
+          const main=document.querySelector('#main');
+          main.scrollTop=75;
+          const y=main.scrollTop;
+          fire('start',240);const passive=fire('move',222,170);fire('end',220,210);
+          const vertical=passive&&y>0&&main.scrollTop===y&&!main.querySelector('.id-swipe-peek');
+          main.scrollTop=0;
+          fire('start',260);fire('move',140);await frame();
+          const preview=main.querySelector('.id-swipe-peek .id-studio');
+          fire('end',130);
+          const promoted=!!preview&&preview===main.querySelector('.id-studio');
+          const animating=!!main.querySelector('.id-swipe-outgoing');
+          fire('start',60);fire('move',155);await frame();fire('end',180);
+          return [vertical,promoted,animating]
+        }""")
+        self.assertEqual(result,[True,True,True])
+        expect(tabs.locator('[data-tab=profile]')).to_have_attribute('aria-pressed','true')
+        expect(f.locator('.id-swipe-outgoing,.id-swipe-peek,.id-swipe-layer')).to_have_count(0)
+        expect(f.locator('#id-profile-card')).to_have_count(1)
+        self.assertTrue(f.locator('#main').evaluate("m=>m.scrollWidth===m.clientWidth"))
+
+    def test_identity_slider_hit_area_live_cancel_and_color_undo(self):
+        self.page.emulate_media(reduced_motion='reduce')
+        self.open()
+        self.studio('material')
+        f = self.f
+        glass = f.locator('[data-id-setting=idGlass]')
+        shell = glass.locator('..')
+        rail = shell.locator('.id-rail')
+        rail.evaluate("r=>r.scrollIntoView({block:'center'})")
+        self.assertGreaterEqual(shell.bounding_box()['height'],44)
+        self.assertEqual(rail.bounding_box()['height'],5)
+        self.assertEqual(shell.locator('.id-knob').bounding_box()['width'],16)
+        self.assertEqual(shell.locator('.id-fill').evaluate("e=>getComputedStyle(e).borderTopLeftRadius"),'999px')
+        box = rail.bounding_box()
+        x,y = box['x']+box['width']*.2,box['y']-10
+        self.page.mouse.move(x,y)
+        self.page.mouse.down()
+        f.wait_for_function("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--id-glass'))<0.7")
+        expect(glass).to_have_value('82')
+        self.page.mouse.move(x,y-30)
+        self.page.mouse.up()
+        self.assertEqual(f.evaluate("document.documentElement.style.getPropertyValue('--id-glass')"),'0.82')
+        undo = f.locator('.id-studio-top [data-action=id-undo]')
+        expect(undo).to_be_disabled()
+        picker = f.locator('[data-id-setting=accent]')
+        initial = picker.input_value()
+        picker.evaluate("""el=>{
+          for(const value of ['#bb5588','#44aaee']){
+            el.value=value; el.dispatchEvent(new Event('input',{bubbles:true}))
+          }
+          el.dispatchEvent(new Event('change',{bubbles:true}))
+        }""")
+        undo.click()
+        expect(picker).to_have_value(initial)
+        self.assertEqual(f.evaluate("JSON.parse(localStorage['beta.player.settings']).accent"),initial)

@@ -86,8 +86,8 @@ html #player{backdrop-filter:none;bottom:calc(var(--sig-nav-height) + 9px + env(
 
 /* Signature Fix Pack 02: compact slider visuals, preserve the full touch target. */
 html .setting-group .id-slider{height:44px;touch-action:pan-y}
-html .id-slider .id-rail{left:13px;right:13px;top:50%;height:8px;transform:translateY(-50%)}
-html .id-slider .id-knob{width:22px;height:22px;margin:0;transform:translate3d(-50%,-50%,0);transition:none}
+html .id-slider .id-rail{left:13px;right:13px;top:50%;height:5px;transform:translateY(-50%)}
+html .id-slider .id-knob{width:16px;height:16px;margin:0;transform:translate3d(-50%,-50%,0);transition:none}
 html .id-slider .id-fill{transition:none}
 html .id-slider.dragging .id-knob,html .id-slider.dragging .id-fill{will-change:transform}
 html .id-slider.dragging .id-knob{box-shadow:0 0 0 3px #b5c8dc20,0 2px 6px #0009,inset 0 1px 2px #fff8}
@@ -121,10 +121,14 @@ html[data-id-nav-labels=off] .id-stage-nav{min-height:max(44px,calc(var(--id-nav
 html .hero-orb[data-orb-renderer],html .id-stage-orb[data-orb-renderer]{background:none!important;box-shadow:none!important;border-radius:0!important;mix-blend-mode:normal;animation:none!important}
 
 /* Size the studio against the usable column between the desktop sidebars. */
-#main:has(.id-studio){container-type:inline-size}
+#main:has(.id-tabs){container-type:inline-size;position:relative;touch-action:pan-y pinch-zoom;overflow-anchor:none}
+.id-tab-panel{display:flow-root;min-width:0}
+.id-swipe-peek,.id-swipe-outgoing{contain:layout paint}
+.id-swipe-peek{max-height:100%;overflow:clip}
+@media(max-width:660px){html #main:has(.id-tabs){position:absolute}}
 html .id-studio{grid-template-columns:minmax(0,1fr);align-items:start}
 html .id-stage{position:relative;top:auto}
-html .id-studio-cats{grid-column:1/-1;grid-row:3;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr))}
+html .id-studio-cats{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr))}
 html .id-studio-cat{padding:10px;flex-direction:row;align-items:center;min-height:48px}
 html .id-studio-cat svg{flex:none}
 html .id-studio-top,html .id-studio-presets,html .id-studio-note,html .id-studio>.id-reset{grid-column:1/-1}
@@ -252,3 +256,33 @@ html .id-player-sample .id-stage-track{height:var(--id-player,64px)}
 .id-swipe-peek{display:flow-root;position:absolute;pointer-events:none;will-change:translate}
 html:not([data-ux-orb=original]) .id-swipe-peek .id-stage-orb{visibility:hidden}
 html .id-stage{scroll-margin-block-start:8px}
+
+/* The backdrop belongs to the application, independently of profile and orb photos. */
+html.has-wallpaper body::before,html .id-wall-sample{
+ background:linear-gradient(rgba(4,7,11,var(--wall-dark)),rgba(4,7,11,var(--wall-dark))),var(--user-wallpaper) center / cover no-repeat;
+}
+html .id-wall-sample{height:110px;width:100%;border:1px solid var(--id-rim);border-radius:14px;background-color:var(--theme-dark)}
+html .wallpaper-actions [aria-pressed=true]{border-color:var(--sig-light);box-shadow:var(--sig-edge)}
+html .wallpaper-actions [data-wall-label]{width:100%}
+html .id-studio-top{align-items:center;flex-wrap:wrap}
+html .id-undo{min-height:44px;max-width:100%;white-space:normal;font-size:calc(12px * var(--id-font))}
+html .id-undo:disabled{color:var(--muted);cursor:default}
+html .id-studio>.id-undo{grid-column:1/-1;justify-self:start}
+html .id-studio-cat{justify-content:flex-start}
+html .id-style-slot{margin:12px 0 20px}
+html .id-style-slot .id-preset{font-size:calc(11px * var(--id-font));min-height:44px;white-space:normal;overflow-wrap:anywhere}
+html .id-studio-groups .theme-section h3{font-weight:550;font-size:calc(14px * var(--id-font))}
+@container (max-width:679px){
+ html .id-studio:has([data-category=wallpaper][aria-pressed=true]) .id-stage{display:none}
+}
+@container (max-width:410px){
+ html .id-studio-presets .id-preset-dot{display:none}
+ html .id-studio-presets .id-preset{padding-inline:3px}
+ html .id-studio-cat{gap:5px;min-height:56px}
+}
+html .wallpaper-actions{max-width:none;min-width:0}
+html .wallpaper-actions button{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:430px) and (max-height:680px){
+ /* On short phones these controls sit below the preview and the fold. */
+ .id-swipe-peek .id-studio:has([data-category=material][aria-pressed=true]) .id-studio-groups{content-visibility:hidden;contain-intrinsic-size:600px}
+}

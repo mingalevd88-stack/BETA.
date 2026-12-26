@@ -454,7 +454,7 @@ html[data-id-icons=thin] .id-stage-nav svg{stroke-width:1.2}html[data-id-icons=s
 /* BETA mobile UX — live controls, safe content bounds, navigation capsule */
 .theme-image::before{inset:0;background-size:cover;background-position:center;scale:1.24}.theme-card{overflow:hidden;transition:border-color .22s,box-shadow .22s}.theme-card .theme-image{isolation:isolate}.theme-card strong,.theme-card small{overflow-wrap:anywhere}.id-import{padding:18px!important;overflow-wrap:anywhere}.id-import h3{margin-inline:0}.id-import button{max-width:100%;white-space:normal}.id-edit-profile{display:inline-flex!important;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:10px 18px;max-width:100%;white-space:normal}.id-edit-profile svg{flex:none;width:20px;height:20px}.ux-stats{padding:16px}.ux-choices{display:flex;flex-wrap:wrap;gap:8px;max-width:100%}.ux-choices button{min-height:42px;padding:8px 12px}.ux-choices button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 1px 5px #cde3ff35}.ux-filter{display:flex;gap:10px;margin:18px 0;flex-wrap:wrap}.ux-filter label{flex:1;min-width:120px;display:grid;gap:6px;color:var(--muted)}.ux-filter select{width:100%;min-height:44px;color:var(--text);background:var(--id-glass-base);border:1px solid var(--id-rim);border-radius:14px;padding:8px}.grid-songs:has(>.track-row){display:flex;flex-direction:column;gap:5px}.grid-songs .song-card{min-width:0}html[data-ux-layout=large] .grid-songs{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-ux-layout=horizontal] .grid-songs:not(:has(>.track-row)){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(124px,38%);grid-template-columns:none;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:8px}html[data-ux-layout=horizontal] .grid-songs .song-card{scroll-snap-align:start}.hero-orb-wrap{--ux-sphere:radial-gradient(circle at 30% 23%,#eff9ff,#8ca1b4 12%,#202e41 30%,#05070a 48%,#8796a7 64%,#182333 82%,#020308)}html[data-ux-orb=mercury] .hero-orb-wrap{--ux-sphere:radial-gradient(ellipse at 29% 21%,white,#a5b4c1 12%,#151f2c 35%,#000 49%,#b4c2d0 65%,#0b1420 84%)}html[data-ux-orb=obsidian] .hero-orb-wrap{--ux-sphere:radial-gradient(ellipse at 30% 20%,#b7b7dc,#222333 18%,#05060c 42%,#655580 65%,#040508 85%)}html[data-ux-orb=crystal] .hero-orb-wrap{--ux-sphere:radial-gradient(circle at 28% 22%,#fff,#a2d8ff 12%,#2d4d70 26%,#122840 52%,#9ddaff 72%,#142b42 90%)}html[data-ux-orb=nebula] .hero-orb-wrap{--ux-sphere:radial-gradient(circle at 30% 25%,#ffe4ff,#7953b9 18%,#15133b 40%,#2875a8 66%,#060814 88%)}html[data-ux-orb=aurora] .hero-orb-wrap{--ux-sphere:radial-gradient(circle at 28% 19%,#fff4d6,#d7a550 15%,#352018 35%,#100c0a 48%,#a56b26 70%,#1d130b 90%)}html:not([data-ux-orb=original]) .hero-orb{inset:7% 18%;border-radius:50%;aspect-ratio:1;background:var(--ux-sphere);box-shadow:inset 0 1px 8px #ffffff77,inset -12px -18px 26px #0009,0 0 25px #a0c9ff22;mix-blend-mode:normal}html[data-ux-orb=custom] .hero-orb{background:var(--ux-orb-photo) center/cover no-repeat}.bottom-nav .id-nav-light{display:block!important;z-index:0;border:1px solid rgba(var(--accent-rgb),.38);background:linear-gradient(155deg,rgba(var(--accent-rgb),.23),rgba(var(--accent-rgb),.06));box-shadow:inset 0 1px 3px #ffffff55,0 4px 12px #0004;transition:transform max(260ms,var(--id-ms)) cubic-bezier(.22,1.25,.4,1)}.bottom-nav button{z-index:1}.bottom-nav button.active{background:transparent!important}.bottom-nav button svg{transition:filter var(--id-ms),color var(--id-ms)}@media(min-width:661px){.bottom-nav .id-nav-light{display:none!important}}@media(max-width:660px){html .main{inset:0 0 calc(var(--id-nav) + 10px + env(safe-area-inset-bottom)) 0;padding-bottom:16px}html:has(#player:not([style*="display: none"])) .main{bottom:calc(var(--id-nav) + 77px + env(safe-area-inset-bottom))}html[data-ux-layout=compact] .grid-songs{grid-template-columns:repeat(3,minmax(0,1fr))}.id-import{padding:16px!important}.ux-choices{justify-content:flex-start}}@media(prefers-reduced-motion:reduce){.bottom-nav .id-nav-light{transition:none!important}}html[data-id-motion=off] .bottom-nav .id-nav-light{transition:none!important}
 .hero-orb[data-orb-renderer="webgl"],.id-stage-orb[data-orb-renderer="webgl"]{background:none!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important;animation:none!important;mix-blend-mode:normal}.hero-orb .sig-orb-canvas,.id-stage-orb .sig-orb-canvas{display:block;width:100%;height:100%;object-fit:contain}
-</style><link rel="stylesheet" href="signature.css?v=6483470d3e5233a0"></head><body>
+</style><link rel="stylesheet" href="signature.css?v=628061dc9f82ed12"></head><body>
 <div id="app">
  <aside id="sidebar" class="sidebar" aria-label="Навигация"></aside>
  <main id="main" class="main"></main>
@@ -509,9 +509,10 @@ const saved=readJSON('beta.player.state',{}),known=new Map();
 for(const s of (Array.isArray(saved.known)?saved.known:[])){if(s&&s.id)known.set(s.id,s)}
 const state={view:'home',tab:'all',q:'',results:[],loading:false,discover:[],flow:false,flowLoading:false,mood:'',current:null,queue:[],pos:-1,history:[],liked:new Set(Array.isArray(saved.liked)?saved.liked:[]),playlists:Array.isArray(saved.playlists)?saved.playlists:[],collection:saved.collection||null,searchToken:0,discoverToken:0,discoverLoading:false,catalogError:false,searchTimer:null,nowOpen:false,nowTab:'lyrics',lyrics:null,lyricsFor:null,lyricFileFor:null,errors:[],playToken:0,playing:false,sidebarQueue:false,context:null};
 const audioRemote=$('#audioRemote'),audioLocal=$('#audioLocal');let activeAudio=audioRemote,localObjectUrl=null,db=null,localFiles=new Map(),memoryFiles=new Map(),audioContext=null,audioSource=null,lowFilter=null,midFilter=null,highFilter=null,analyser=null,fft=null,rafEq=0,toastTimer=null,saveTimer=null;
-let wallpaper='';try{wallpaper=localStorage.getItem('beta.signature.wallpaper')||''}catch{};function applyWallpaper(){const r=document.documentElement;r.classList.toggle('has-wallpaper',!!wallpaper);r.style.setProperty('--user-wallpaper',wallpaper?'url("'+wallpaper+'")':'none');r.style.setProperty('--wall-dark',(settings.wallDark??58)/100)}function applySettings(){applyIdentity();let r=document.documentElement;applyWallpaper();settings.theme=themes.some(t=>t.id===settings.theme)?settings.theme:'metal';r.dataset.theme=settings.theme;r.style.setProperty('--accent',settings.accent);let h=settings.accent.replace('#',''),rgb=[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)].join(',');r.style.setProperty('--accent-rgb',rgb);r.style.setProperty('--glow',String(settings.glow/100));r.style.setProperty('--desktop-side',settings.sidebar+'px');document.body.classList.toggle('no-motion',!settings.motion);[audioRemote,audioLocal].forEach(a=>{a.volume=settings.volume/100;a.playbackRate=settings.speed});}
+let wallpaper='';try{wallpaper=localStorage.getItem('beta.signature.wallpaper')||''}catch{};function applyWallpaper(){const r=document.documentElement;r.classList.toggle('has-wallpaper',!!wallpaper);r.style.setProperty('--user-wallpaper',wallpaper?'url("'+(wallpaper===idWallAsset?'./'+idWallAsset:wallpaper)+'")':'none');r.style.setProperty('--wall-dark',(settings.wallDark??58)/100)}function applySettings(){applyIdentity();let r=document.documentElement;applyWallpaper();settings.theme=themes.some(t=>t.id===settings.theme)?settings.theme:'metal';r.dataset.theme=settings.theme;r.style.setProperty('--accent',settings.accent);let h=settings.accent.replace('#',''),rgb=[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)].join(',');r.style.setProperty('--accent-rgb',rgb);r.style.setProperty('--glow',String(settings.glow/100));r.style.setProperty('--desktop-side',settings.sidebar+'px');document.body.classList.toggle('no-motion',!settings.motion);[audioRemote,audioLocal].forEach(a=>{a.volume=settings.volume/100;a.playbackRate=settings.speed});}
 let collectionDirty=false;
 function saveSoon(preferencesOnly=false){
+ if(preferencesOnly)idRememberSettings();
  collectionDirty=collectionDirty||!preferencesOnly;
  clearTimeout(saveTimer);saveTimer=setTimeout(saveState,140);
 }
@@ -663,17 +664,72 @@ function renderFlow(){return `${headerPage('My Flow','Непрерывная п�
  <section class="flow-hero" style="margin-top:23px"><span class="pill">${I('radio')} BETA RADIO</span><h2>Поток музыки.<br>Без лишних решений.</h2><p>Flow подбирает полные доступные записи по артистам, которых ты слушаешь и добавляешь в избранное. Свои файлы тоже можно поставить в очередь.</p><button class="primary" data-action="${state.flow?'stop-flow':'start-flow'}">${I(state.flow?'pause':'play')} ${state.flow?'Выключить My Flow':'Запустить My Flow'}</button><div class="flow-eq">${Array.from({length:16},(_,i)=>`<i style="--j:${i}"></i>`).join('')}</div></section>
  <div class="section-heading"><h2>Очередь Flow</h2><span class="tagline">${state.flow?'Активен':'Ожидание'}</span></div>${state.queue.length?`<div class="track-list">${state.queue.map((t,i)=>trackRow(t,i)).join('')}</div>`:`<div class="empty">${I('radio')}<strong>Flow пока не запущен</strong><span>Нажми кнопку выше — Beta найдёт доступные записи.</span></div>`}`}
 function renderOriginalSettings(){const group=(title,body)=>`<section class="setting-group"><h3>${title}</h3>${body}</section>`;const line=(t,sub,ctl)=>`<div class="setting-row"><div><strong>${t}</strong><small>${sub}</small></div>${ctl}</div>`;return `${headerPage('Твоя Beta','Изменяй звучание и оформление так, как удобно именно тебе.')}
- <section class="theme-section"><h2>Системный стиль</h2><p>Три характера Beta. Выбери свой — оформление всего приложения изменится сразу.</p><div class="theme-grid">${themes.map(t=>`<button type="button" class="theme-card ${settings.theme===t.id?'active':''}" data-action="theme" data-theme-id="${t.id}" aria-pressed="${settings.theme===t.id}"><span class="theme-image"></span><strong>${t.name}</strong><small>${t.desc}</small><span class="theme-status">${settings.theme===t.id?'Активен':'Выбрать'}</span></button>`).join('')}</div></section>
- ${group('Оформление',line('Фон приложения','Любая фотография с устройства. Не меняет системный стиль.',`<div class="wallpaper-actions"><button class="secondary" data-action="wallpaper-pick">${I('upload')} Выбрать</button><button class="secondary" data-action="wallpaper-reset">Сбросить</button></div>`)+line('Затемнение фона','Сохраняет читаемость текста.',`<input class="range" type="range" min="35" max="90" value="${settings.wallDark}" data-setting="wallDark">`)+line('Цвет свечения','Металлический акцент интерфейса.',`<div class="swatches">${['#cfdcef','#9eb6dc','#cf9eaf','#a6c6b3','#b6a6db'].map(c=>`<button title="${c}" aria-label="Цвет ${c}" aria-pressed="${settings.accent===c}" class="swatch ${settings.accent===c?'selected':''}" data-action="accent" data-color="${c}" style="--swatch:${c}"></button>`).join('')}</div>`)+line('Яркость свечения','Регулировка эффекта у кнопок и металлической пластинки.',`<input class="range" type="range" min="0" max="100" value="${settings.glow}" data-setting="glow">`)+line('Анимации','Можно отключить для слабого телефона.',`<button class="switch ${settings.motion?'on':''}" data-action="toggle-motion" aria-label="Анимации"></button>`))}
+ <section class="theme-section"><h2>Стиль всего приложения</h2><p>Готовый стиль меняет палитру, плотность стекла, скругления и движение. Материал сферы останется прежним.</p><div class="id-style-slot"></div><h3>Только палитра</h3><div class="theme-grid">${themes.map(t=>`<button type="button" class="theme-card ${settings.theme===t.id?'active':''}" data-action="theme" data-theme-id="${t.id}" aria-pressed="${settings.theme===t.id}"><span class="theme-image"></span><strong>${t.name}</strong><small>${t.desc}</small><span class="theme-status">${settings.theme===t.id?'Активен':'Выбрать'}</span></button>`).join('')}</div></section>
+ ${group('Фон приложения',line('Фон всех разделов','Фото заполняет весь экран. Края могут быть обрезаны.',`<div class="id-wall-sample" aria-hidden="true"></div><div class="wallpaper-actions"><button class="secondary" data-action="wallpaper-pick">${I('upload')} Своё фото</button><button class="secondary" data-action="wallpaper-clear">Светлый металл</button><button class="secondary" data-action="wallpaper-reset">Фон по умолчанию</button><small role="status" data-wall-label></small></div>`)+line('Затемнение фона','Сохраняет читаемость текста.',`<input class="range" type="range" min="35" max="90" value="${settings.wallDark}" data-setting="wallDark">`))}
+ ${group('Оформление',line('Цвет свечения','Металлический акцент интерфейса.',`<div class="swatches">${['#cfdcef','#9eb6dc','#cf9eaf','#a6c6b3','#b6a6db'].map(c=>`<button title="${c}" aria-label="Цвет ${c}" aria-pressed="${settings.accent===c}" class="swatch ${settings.accent===c?'selected':''}" data-action="accent" data-color="${c}" style="--swatch:${c}"></button>`).join('')}</div>`)+line('Яркость свечения','Регулировка эффекта у кнопок и металлической пластинки.',`<input class="range" type="range" min="0" max="100" value="${settings.glow}" data-setting="glow">`)+line('Анимации','Можно отключить для слабого телефона.',`<button class="switch ${settings.motion?'on':''}" data-action="toggle-motion" aria-label="Анимации"></button>`))}
  ${group('Звук',line('Эквалайзер','Три реально работающих полосы: бас, середина, высокие. Применяется к своим аудиофайлам.',`<button class="secondary" data-action="open-eq">${I('sliders')} Настроить</button>`)+line('Скорость воспроизведения','Работает с интернет-записями и импортированной музыкой.',`<select data-setting="speed">${[.75,1,1.25,1.5,2].map(x=>`<option value="${x}" ${settings.speed===x?'selected':''}>${x}×</option>`).join('')}</select>`))}
  ${group('Управление',line('Боковая панель','Ширина на большом экране компьютера.',`<input class="range" type="range" min="190" max="300" step="1" value="${settings.sidebar}" data-setting="sidebar">`)+line('Очистить очередь','Удалить запланированные записи, не затрагивая файлы и избранное.',`<button class="secondary" data-action="clear-queue">Очистить</button>`))}
  ${group('О файлах',line('Импорт музыки','MP3, AAC, OGG, WAV, FLAC — если формат поддерживается браузером.',`<button class="secondary" data-action="import">${I('upload')} Импорт</button>`)+line('Где хранятся песни?','Локально в браузере этого устройства (IndexedDB). Экспортировать файлы и резервировать их следует отдельно.','<span class="pill">ЛОКАЛЬНО</span>'))}
  <p class="tagline" style="margin:22px 0">BETA PLAYER / LIQUID THEMES · Отдельно от Liquid. Каталог Audius и собственные аудиофайлы. Старые превью iTunes отмечены отдельно.</p>`}
 
-const idDefaults={idScale:100,idPlayer:64,idTransparency:0,idRadius:22,idNav:60,idIcon:22,idSearch:40,idDuration:240,idEase:'soft',idFont:'system',idIcons:'normal',idLabels:true,idGlassNav:false,idSuggestions:true,idGlass:82};
+const idDefaults={idScale:100,idPlayer:64,idTransparency:0,idRadius:22,idNav:60,idIcon:22,idSearch:40,idDuration:240,idEase:'soft',idFont:'system',idIcons:'normal',idLabels:true,idGlassNav:true,idSuggestions:true,idGlass:82};
 const idRanges={idScale:[90,125,1],idPlayer:[60,88,1],idTransparency:[0,50,1],idRadius:[12,32,1],idNav:[54,82,1],idIcon:[18,28,1],idSearch:[12,40,1],idDuration:[100,600,1],idGlass:[55,100,1]};
 const idChoices={idEase:['soft','spring','linear'],idFont:['system','serif','mono','rounded'],idIcons:['normal','thin','solid']};
 for(const [k,v] of Object.entries(idDefaults)){const range=idRanges[k],choices=idChoices[k];if(range){const n=Number(settings[k]);settings[k]=Number.isFinite(n)&&n>=range[0]&&n<=range[1]?n:v}else if(choices)settings[k]=choices.includes(settings[k])?settings[k]:v;else settings[k]=typeof settings[k]==='boolean'?settings[k]:v}
+// A single undo in this session. Keep only changed appearance fields, never
+// audio, library records, profile text, timers or a second photo in storage.
+const idStyleKeys=[...Object.keys(idDefaults),'theme','accent','glow','motion','wallDark','sidebar'];
+const idStyleSnapshot=()=>Object.fromEntries(idStyleKeys.map(k=>[k,settings[k]]));
+let idPrevious=idStyleSnapshot(),idUndo=null,idColorStart=null;
+function idShowUndo(root=document){
+ for(const b of root.querySelectorAll('[data-action=id-undo]')){
+  b.disabled=!idUndo;
+  b.title='Отменить последнее изменение';
+ }
+}
+function idRemember(kind,fields){
+ idUndo={kind,fields};
+ idShowUndo();
+}
+function idRememberSettings(){
+ const before={};
+ for(const k of idStyleKeys)if(idPrevious[k]!==settings[k])before[k]=idPrevious[k];
+ if(Object.keys(before).length){
+  if(idColorStart!==null&&Object.keys(before).length===1&&'accent' in before)before.accent=idColorStart;
+  else idColorStart=null;
+  idRemember('settings',before);
+  idPrevious=idStyleSnapshot();
+ }
+}
+const idWallAsset='clear-liquid-hd(3).webp';
+function idWallpaperStatus(root=document){
+ const text=wallpaper===idWallAsset?'Светлый металл':wallpaper?'Своё фото':'Фон по умолчанию';
+ for(const label of root.querySelectorAll('[data-wall-label]'))label.textContent='Выбрано · '+text;
+ for(const button of root.querySelectorAll('.wallpaper-actions button'))
+  button.setAttribute('aria-pressed',String(button.dataset.action===(!wallpaper?'wallpaper-reset':wallpaper===idWallAsset?'wallpaper-clear':'wallpaper-pick')));
+}
+function idSetWallpaper(next,remember=true){
+ if(next===wallpaper)return true;
+ try{
+  if(next)localStorage.setItem('beta.signature.wallpaper',next);
+  else localStorage.removeItem('beta.signature.wallpaper');
+ }catch{toast('Фон не сохранён. Проверь место на устройстве.');return false}
+ if(remember)idRemember('wallpaper',wallpaper);
+ wallpaper=next;applyWallpaper();idWallpaperStatus();return true;
+}
+function idRestore(){
+ if(!idUndo)return;
+ const {kind,fields}=idUndo;
+ if(kind==='settings'){
+  if(!storeLocal('beta.player.settings',{...settings,...fields}))return;
+  Object.assign(settings,fields);idPrevious=idStyleSnapshot();applySettings();
+ }else if(kind==='ux'){
+  if(!uxChoose(fields,false))return;
+ }else if(!idSetWallpaper(fields,false))return;
+ idUndo=null;idColorStart=null;
+ renderPage();
+ toast('Последнее изменение отменено');
+}
 let profileTab='personal';
 const fonts={system:'Inter,system-ui,-apple-system,sans-serif',serif:'Georgia,serif',mono:'ui-monospace,monospace',rounded:'ui-rounded,system-ui,sans-serif'};
 const eases={soft:'cubic-bezier(.2,.8,.2,1)',spring:'cubic-bezier(.22,1.35,.4,1)',linear:'linear'};
@@ -726,14 +782,14 @@ function idBindSlider(input){
  }
  function sample(x){const rect=dragRect||rail.getBoundingClientRect();const f=rect.width>0?clamp((x-grab-rect.left)/rect.width):currentFraction();pending=Math.max(min,Math.min(max,min+Math.round((max-min)*f/step)*step));return f}
  function update(e){lastX=e.clientX;if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(pointer===null)return;const f=sample(lastX);paint(f);if(pending!==lastDraft){lastDraft=pending;showValue(pending);draft(pending)}})}
- shell.addEventListener('pointerdown',e=>{if(pointer!==null||!e.isPrimary||e.button!==0||input.disabled)return;pointer=e.pointerId;const rect=dragRect=rail.getBoundingClientRect();pending=Number(input.value);lastDraft=pending;startX=lastX=e.clientX;startY=e.clientY;dragging=false;const center=rect.left+currentFraction()*rect.width;grab=Math.abs(e.clientX-center)<=knob.getBoundingClientRect().width/2?e.clientX-center:0;shell.setPointerCapture(pointer)});
+ shell.addEventListener('pointerdown',e=>{if(pointer!==null||!e.isPrimary||e.button!==0||input.disabled)return;pointer=e.pointerId;const rect=dragRect=rail.getBoundingClientRect();pending=Number(input.value);lastDraft=pending;startX=lastX=e.clientX;startY=e.clientY;dragging=false;const center=rect.left+currentFraction()*rect.width;grab=Math.abs(e.clientX-center)<=10?e.clientX-center:0;shell.setPointerCapture(pointer);if(!grab)update(e)});
  shell.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;if(!dragging){const dx=Math.abs(e.clientX-startX),dy=Math.abs(e.clientY-startY);if(dy>8&&dy>dx){finish(e,false);return}if(dx<3||dx<dy)return;dragging=true;shell.classList.add('dragging')}update(e)});
  function finish(e,commit){if(e.pointerId!==pointer)return;if(commit&&!dragging){const dx=Math.abs(e.clientX-startX),dy=Math.abs(e.clientY-startY);if(dy>8&&dy>dx)commit=false;}if(commit)sample(e.clientX);if(frame){cancelAnimationFrame(frame);frame=0}const v=pending;pointer=null;dragging=false;lastDraft=null;grab=0;shell.classList.remove('dragging');if(commit){input.value=String(v);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}))}draft(null);dragRect=null;sync();if(shell.hasPointerCapture(e.pointerId))shell.releasePointerCapture(e.pointerId)}
  shell.addEventListener('pointerup',e=>finish(e,true));shell.addEventListener('pointercancel',e=>finish(e,false));shell.addEventListener('lostpointercapture',e=>finish(e,false));
  input.addEventListener('input',sync);input.addEventListener('change',sync);
  shell.addEventListener('keydown',e=>{if(e.key==='Escape'&&pointer!==null)finish({pointerId:pointer},false)});
  shell.addEventListener('keydown',()=>requestAnimationFrame(sync));
- requestAnimationFrame(sync);return sync;
+ sync();return sync;
 }
 
 function idPrepareControls(el){
@@ -773,18 +829,18 @@ function idOpenChoice(select,trigger,label){
  grip.addEventListener('pointerup',end);grip.addEventListener('pointercancel',end);grip.addEventListener('lostpointercapture',end);
 }
 const idDialog=$('#id-choice-sheet');idDialog.addEventListener('cancel',e=>{e.preventDefault();idCloseChoice()});idDialog.addEventListener('click',e=>{if(e.target!==idDialog)return;const r=idDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)idCloseChoice()});
-let idSwipeRender=false;
+
 function idAnimatePage(el,view,tab,prevView,prevTab){
  if(!idMotionEnabled()||typeof el.animate!=='function')return;
  for(const a of idPageAnimations)a.cancel();idPageAnimations=[];
  const changed=view!==prevView,tabChanged=view==='settings'&&prevView==='settings'&&tab!==prevTab;if(!changed&&!tabChanged)return;
  let nodes=Array.from(el.children);
  if(view==='settings'){
-  const tabs=el.querySelector('.id-tabs');const index=['profile','personal','import'].indexOf(tab);if(tabs){if(tabs.style.getPropertyValue('--tab-index').trim()!==String(index))tabs.style.setProperty('--tab-index',index);if(tabChanged&&!idSwipeRender){const indicator=tabs.querySelector('.id-tab-indicator');const old=['profile','personal','import'].indexOf(prevTab);if(indicator)idPageAnimations.push(indicator.animate([{transform:'translateX('+old*100+'%)'},{transform:'translateX('+index*100+'%)'}],{duration:settings.idDuration,easing:eases[settings.idEase]}))}
+  const tabs=el.querySelector('.id-tabs');const index=['profile','personal','import'].indexOf(tab);if(tabs){if(tabs.style.getPropertyValue('--tab-index').trim()!==String(index))tabs.style.setProperty('--tab-index',index);if(tabChanged){const indicator=tabs.querySelector('.id-tab-indicator');const old=['profile','personal','import'].indexOf(prevTab);if(indicator)idPageAnimations.push(indicator.animate([{transform:'translateX('+old*100+'%)'},{transform:'translateX('+index*100+'%)'}],{duration:settings.idDuration,easing:eases[settings.idEase]}))}
   nodes=nodes.slice(nodes.indexOf(tabs)+1)}
  }
  const direction=tabChanged&&['profile','personal','import'].indexOf(tab)<['profile','personal','import'].indexOf(prevTab)?-1:1;
- if(idSwipeRender)return;
+
  // Animate only visible content; offscreen panels do not create extra compositing layers.
  const visible=nodes.slice(0,8).filter(node=>node.getBoundingClientRect().top<=innerHeight+100);
  for(const [i,node] of visible.entries()){idPageAnimations.push(node.animate([{opacity:.18,transform:tabChanged?'translateX('+direction*36+'px)':'translateY(8px)'},{opacity:1,transform:'none'}],{duration:Math.max(120,settings.idDuration),delay:Math.min(i*14,70),easing:eases[settings.idEase],fill:'backwards'}))}
@@ -799,7 +855,7 @@ function identityExtras(){return idGroup('Интерфейс',idLine('Разме
 idGroup('Мини-плеер', '<div class="id-player-slot"><div class="id-player-sample" aria-hidden="true"><div class="id-stage-track"><span class="id-stage-cover"></span><div><strong>My Flow</strong><small>Твоя музыка</small></div>'+I('play')+'</div></div></div>'+
  idLine('Высота плеера','На телефоне, когда играет музыка.',idRange('idPlayer','Высота плеера',' px'))+
  idLine('Прозрачность плеера','Меняет фон, сохраняя чёткость текста и кнопок.',idRange('idTransparency','Прозрачность плеера','%')),'nav')+
-idGroup('Навигация',idLine('Высота панели','На мобильном устройстве.',idRange('idNav','Высота панели',' px'))+idLine('Размер иконок','На мобильном устройстве.',idRange('idIcon','Размер иконок',' px'))+idLine('Стиль иконок','Тонкие, стандартные или выразительные.',idSelect('idIcons','Стиль иконок',[['thin','Тонкие'],['normal','Beta'],['solid','Плотные']]))+idLine('Подписи','Названия разделов.',idSwitch('idLabels','Подписи'))+idLine('Стеклянная панель','Сплошное стекло под навигацией; без него остаётся плавающий индикатор.',idSwitch('idGlassNav','Стеклянная панель')))+
+idGroup('Навигация',idLine('Высота панели','На мобильном устройстве.',idRange('idNav','Высота панели',' px'))+idLine('Размер иконок','На мобильном устройстве.',idRange('idIcon','Размер иконок',' px'))+idLine('Стиль иконок','Тонкие, стандартные или выразительные.',idSelect('idIcons','Стиль иконок',[['thin','Тонкие'],['normal','Beta'],['solid','Плотные']]))+idLine('Подписи','Названия разделов.',idSwitch('idLabels','Подписи'))+idLine('Стеклянная панель','При выключении остаётся только подсветка выбранного раздела.',idSwitch('idGlassNav','Стеклянная панель')))+
 idGroup('Поиск',idLine('Форма строки','От скруглённого прямоугольника до капсулы.',idRange('idSearch','Форма строки',' px'))+idLine('Подсказки','Показывать быстрые варианты поиска.',idSwitch('idSuggestions','Подсказки')))+
 idGroup('Движение',idLine('Длительность','Скорость переходов кнопок.',idRange('idDuration','Длительность',' мс'))+idLine('Плавность','Характер движения кнопок.',idSelect('idEase','Плавность',[['soft','Мягкая'],['spring','Пружина'],['linear','Линейная']])))+
 '<div class="id-motion-test"><button type="button" data-action="id-motion-test"><span class="id-orb" aria-hidden="true"></span><span>Проверить движение</span></button></div><button class="secondary id-reset" data-action="id-reset">Сбросить параметры Identity</button>'}
@@ -816,15 +872,17 @@ if(!validOrb(ux.orb))ux.orb='original';
 if(!validLayout(ux.layout))ux.layout='compact';
 for(const key of ['use','listen'])if(!Number.isFinite(ux[key])||ux[key]<0)ux[key]=0;
 function uxSave(){try{localStorage.setItem(uxKey,JSON.stringify(ux));return true}catch{return false}}
-function uxChoose(update){
+function uxChoose(update,remember=true){
  const next={...ux,...update};
  if(!storeLocal(uxKey,next))return false;
+ if(remember&&Object.keys(update).some(k=>ux[k]!==next[k]))
+  idRemember('ux',Object.fromEntries(Object.keys(update).map(k=>[k,ux[k]])));
  ux=next;uxApply();return true;
 }
 function uxApply(){const r=document.documentElement;r.dataset.uxOrb=ux.orb;r.dataset.uxLayout=ux.layout;r.style.setProperty('--ux-orb-photo',/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(ux.orbPhoto||'')?'url("'+ux.orbPhoto+'")':'none')}
 function uxSongMarkup(rows){return ux.layout==='list'?rows.map((t,i)=>trackRow(t,i)).join(''):rows.map(songCard).join('')}
 function uxChoices(kind,values){return '<div class="ux-choices">'+values.map(([k,n])=>'<button type="button" class="secondary" data-action="ux-choice" data-kind="'+kind+'" data-value="'+k+'"'+(kind==='orb'&&['signature','aurora','original'].includes(k)?' title="'+({signature:'Signature 3D',aurora:'Aurora',original:'Signature Classic'})[k]+'"':'')+' aria-pressed="'+(ux[kind]===k)+'">'+n+'</button>').join('')+'</div>'}
-function uxOptions(){return idGroup('Главный экран',idLine('Сфера «Твой мир»','Выбери материал или свою фотографию.',uxChoices('orb',ux.orbPhoto?[...orbOptions,['custom','Custom']]:orbOptions)+'<button class="secondary" data-action="ux-orb-upload">'+I('upload')+(ux.orbPhoto?' Заменить фото':' Custom · своё фото')+'</button>')+idLine('Расположение музыки','Выбери вид рекомендаций.',uxChoices('layout',layoutOptions)),'home')}
+function uxOptions(){return idGroup('Материал сферы',idLine('Сфера «Твой мир»','Меняет только сферу на главной. Можно выбрать своё фото.',uxChoices('orb',ux.orbPhoto?[...orbOptions,['custom','Custom']]:orbOptions)+'<button class="secondary" data-action="ux-orb-upload">'+I('upload')+(ux.orbPhoto?' Заменить фото':' Custom · своё фото')+'</button>')+idLine('Расположение музыки','Выбери вид рекомендаций.',uxChoices('layout',layoutOptions)),'home')}
 function uxTime(s){return Math.floor(s/3600)+' ч '+Math.floor(s%3600/60)+' мин'}
 let uxTick=performance.now();setInterval(()=>{const now=performance.now(),delta=Math.min(5,(now-uxTick)/1000);uxTick=now;if(document.visibilityState==='visible')ux.use+=delta;if(state.playing&&!activeAudio.paused&&!activeAudio.ended)ux.listen+=delta;uxSave();const a=document.querySelector('[data-ux-use]'),b=document.querySelector('[data-ux-listen]');if(a)a.textContent=uxTime(ux.use);if(b)b.textContent=uxTime(ux.listen)},5000);
 window.addEventListener('pagehide',uxSave);
@@ -847,7 +905,7 @@ for(const kind of ['avatar','cover'])$('#id-'+kind+'-file').addEventListener('ch
 
 
 let idStudioCategory='material';
-const idStudioCats=[['material','Материал','disc'],['home','Главный экран','home'],['type','Текст и форма','sliders'],['nav','Панели','sliders'],['search','Поиск','search'],['motion','Движение','sparkles'],['sound','Звук','music']];
+const idStudioCats=[['material','Стиль всего приложения','disc'],['wallpaper','Фон приложения','upload'],['home','Материал сферы','home'],['type','Текст и форма','sliders'],['nav','Панели','sliders'],['search','Поиск','search'],['motion','Движение','sparkles'],['sound','Звук','music']];
 function idRevealOrb(){
  const stage=$('.id-stage'),main=$('#main');
  if(!stage||!main)return;
@@ -857,10 +915,13 @@ function idRevealOrb(){
  }
 }
 function idStudioPreview(){return '<div class="id-stage" aria-label="Предпросмотр оформления"><div class="id-stage-head"><span>BETA</span><small>ПРЕДПРОСМОТР</small></div><div class="id-stage-orb"></div><div class="id-stage-title">Твой мир</div><div class="id-stage-sub">Твоя музыка. Твой характер.</div><div class="id-stage-search">'+I('search')+' Найди своё звучание</div><div class="id-stage-track"><span class="id-stage-cover"></span><div><strong>My Flow</strong><small>Музыкальное пространство</small></div><button class="id-stage-play" data-action="id-stage-motion" aria-label="Проверить анимацию кнопки">'+I('play')+'</button></div><div class="id-stage-nav">'+[['home','Главная'],['search','Поиск'],['music','Музыка'],['profile','Профиль']].map(([k,n])=>'<span>'+I(k)+'<small>'+n+'</small></span>').join('')+'</div></div>'}
-function idStudioMarkup(old,extra){return '<section class="id-studio"><div class="id-studio-top"><div><div class="id-studio-kicker">SIGNATURE / STUDIO</div><h2>Сделай Beta своей.</h2></div></div><div class="id-studio-presets" aria-label="Готовые стили">'+[['metal','Mercury'],['deep','Obsidian'],['clear','Crystal']].map(([k,n])=>'<button class="id-preset" data-action="id-studio-preset" data-preset="'+k+'"><span class="id-preset-dot"></span>'+n+'</button>').join('')+'</div>'+idStudioPreview()+'<div class="id-studio-cats" role="group" aria-label="Категории персонализации">'+idStudioCats.map(([k,n,ico])=>'<button class="id-studio-cat" data-action="id-studio-category" data-category="'+k+'" aria-pressed="'+(k===idStudioCategory)+'">'+I(ico)+n+'</button>').join('')+'</div><div class="id-studio-groups">'+old+extra+'</div><p class="id-studio-note">Оформление сохраняется на устройстве. Изменения видны во всём приложении во время жеста и сохраняются после отпускания.</p></section>'}
+function idStudioMarkup(old,extra){return '<section class="id-studio"><div class="id-studio-top"><div><div class="id-studio-kicker">SIGNATURE / STUDIO</div><h2>Сделай Beta своей.</h2></div><button type="button" class="secondary id-undo" data-action="id-undo" disabled>Отменить изменение</button></div><div class="id-studio-presets" aria-label="Готовые стили">'+[['metal','Mercury'],['deep','Obsidian'],['clear','Crystal']].map(([k,n])=>'<button class="id-preset" data-action="id-studio-preset" data-preset="'+k+'"><span class="id-preset-dot"></span>'+n+'</button>').join('')+'</div>'+idStudioPreview()+'<div class="id-studio-cats" role="group" aria-label="Категории персонализации">'+idStudioCats.map(([k,n,ico])=>'<button class="id-studio-cat" data-action="id-studio-category" data-category="'+k+'" aria-pressed="'+(k===idStudioCategory)+'">'+I(ico)+n+'</button>').join('')+'</div><div class="id-studio-groups">'+old+extra+'</div><button class="secondary id-undo" data-action="id-undo" disabled>Отменить изменение</button><p class="id-studio-note">Оформление сохраняется на устройстве. Изменения видны во всём приложении во время жеста и сохраняются после отпускания.</p></section>'}
 function idStudioPrepare(el){const studio=el.querySelector('.id-studio');if(!studio)return;const groups=studio.querySelector('.id-studio-groups');
- const keys={'Оформление':'material','Интерфейс':'type','Навигация':'nav','Поиск':'search','Движение':'motion','Звук':'sound','Управление':'nav','О файлах':'sound','Главный экран':'home'};
+ const keys={'Фон приложения':'wallpaper','Оформление':'material','Интерфейс':'type','Навигация':'nav','Поиск':'search','Движение':'motion','Звук':'sound','Управление':'nav','О файлах':'sound','Главный экран':'home'};
  for(const section of groups.children){if(section.matches('.theme-section'))section.dataset.studioCategory='material';else if(section.matches('.setting-group'))section.dataset.studioCategory=section.dataset.studioCategory||keys[section.querySelector('h3')?.textContent]||'type';else if(section.matches('.id-motion-test'))section.dataset.studioCategory='motion';else if(section.matches('.id-reset'))studio.append(section)}
+ studio.querySelector('.id-style-slot').append(studio.querySelector('.id-studio-presets'));
+ idWallpaperStatus(studio);
+ idShowUndo(studio);
  // Put glass and accent beside material rather than burying them in typography. Move the actual controls.
  const material=[...groups.children].find(n=>n.querySelector('h3')?.textContent==='Оформление'),type=[...groups.children].find(n=>n.querySelector('h3')?.textContent==='Интерфейс'),motion=[...groups.children].find(n=>n.querySelector('h3')?.textContent==='Движение');
  if(material&&type)for(const row of [...type.querySelectorAll('.setting-row')])if(['Плотность стекла','Свой цвет'].includes(row.querySelector('strong')?.textContent))material.append(row);
@@ -871,7 +932,10 @@ function idStudioPrepare(el){const studio=el.querySelector('.id-studio');if(!stu
 }
 function idStudioShow(category,animate=true,studio=$('.id-studio')){if(!idStudioCats.some(x=>x[0]===category))return;idStudioCategory=category;if(!studio)return;for(const b of studio.querySelectorAll('.id-studio-cat'))b.setAttribute('aria-pressed',String(b.dataset.category===category));for(const section of studio.querySelectorAll('[data-studio-category]'))section.hidden=section.dataset.studioCategory!==category;
  if(animate&&idMotionEnabled()){const groups=studio.querySelector('.id-studio-groups');groups.getAnimations().forEach(a=>a.cancel());groups.animate([{opacity:.45,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:Math.min(360,settings.idDuration),easing:eases[settings.idEase]})}
- // Sliders inside a newly revealed category use the existing percentage-based knob positioning.
+ if(animate&&category==='wallpaper'){
+  const picker=studio.querySelector('[data-action=wallpaper-pick]');
+  picker.scrollIntoView({block:'nearest',behavior:'instant'});
+ }
 }
 function idSyncAccent(){
  const picker=$('[data-id-setting=accent]');
@@ -882,20 +946,22 @@ function idSyncAccent(){
   swatch.setAttribute('aria-pressed',String(active));
  }
 }
-function idStudioPreset(k){const preset={metal:{idGlass:82,idRadius:22,idDuration:280,idEase:'soft',glow:44,idGlassNav:false},deep:{idGlass:96,idRadius:18,idDuration:240,idEase:'soft',glow:20,idGlassNav:true},clear:{idGlass:62,idRadius:28,idDuration:340,idEase:'spring',glow:60,idGlassNav:true}}[k];const theme=themes.find(t=>t.id===k);if(!preset||!theme)return;Object.assign(settings,preset,{theme:k,accent:theme.accent});applySettings();saveSoon(true);renderAll();toast('Оформление применено')}
+function idStudioPreset(k){const preset={metal:{idGlass:82,idRadius:22,idDuration:280,idEase:'soft',glow:44},deep:{idGlass:96,idRadius:18,idDuration:240,idEase:'soft',glow:20},clear:{idGlass:62,idRadius:28,idDuration:340,idEase:'spring',glow:60}}[k];const theme=themes.find(t=>t.id===k);if(!preset||!theme)return;Object.assign(settings,preset,{theme:k,accent:theme.accent});applySettings();saveSoon(true);renderAll();toast('Оформление применено')}
 
 function idFavourites(){
  const likes=[...state.liked].map(id=>known.get(id)).filter(Boolean);
  return likes.length?'<div class="track-list">'+likes.slice(0,8).map((t,i)=>trackRow(t,i)).join('')+'</div>'+(likes.length>8?'<button class="secondary" data-action="id-all-likes">Все любимые треки ('+likes.length+')</button>':''):'<div class="empty">'+I('heart')+'<strong>Твоя коллекция пока пуста</strong><span>Отмечай любимые песни сердцем.</span><button class="secondary" data-action="nav" data-view="search">Найти музыку</button></div>'
 }
 function renderSettings(tab=profileTab){const tabs='<div class="id-tabs" role="group" aria-label="Разделы профиля" style="--tab-index:'+['profile','personal','import'].indexOf(tab)+'"><span class="id-tab-indicator" aria-hidden="true"></span>'+[['profile','Профиль'],['personal','Персонализация'],['import','Импорт']].map(([k,n])=>'<button class="'+(tab===k?'active':'')+'" aria-pressed="'+(tab===k)+'" data-action="id-profile-tab" data-tab="'+k+'" aria-label="'+n+'">'+(k==='personal'?'Персона<wbr>лизация':n)+'</button>').join('')+'</div>';
-const head=headerPage('Твой профиль','Твоя музыка и твоё пространство.')+tabs;
+return headerPage('Твой профиль','Твоя музыка и твоё пространство.')+tabs+'<div class="id-tab-panel">'+idPanelMarkup(tab)+'</div>'
+}
+function idPanelMarkup(tab){
 const installButton=window.frameElement?.id==='player-frame'&&parent.canInstallBeta?.()
  ? '<button class="secondary id-edit-profile" data-action="beta-install">'+I('download')+' Установить BETA</button>'
  : '';
-if(tab==='profile'){return head+'<section class="id-profile" id="id-profile-card"><div class="id-name"><div class="id-avatar" role="img" aria-label="Аватар">'+I('profile')+'</div><div><h2>Моя Beta</h2><span class="muted">Локальный профиль</span><p class="id-profile-bio"></p></div></div><div class="id-stats"><div><strong>'+state.liked.size+'</strong><small>Понравились</small></div><div><strong>'+state.playlists.length+'</strong><small>Плейлисты</small></div><div><strong>'+[...known.values()].filter(t=>t.source==='local').length+'</strong><small>Мои файлы</small></div></div></section>'+idProfileEditor()+installButton+'<div class="section-heading"><h2>Любимая музыка</h2></div>'+'<div id="id-favourites">'+idFavourites()+'</div><section class="setting-group ux-stats"><h3>Твоё время</h3><div class="setting-row"><div>В приложении</div><strong data-ux-use>'+uxTime(ux.use)+'</strong></div><div class="setting-row"><div>Прослушано</div><strong data-ux-listen>'+uxTime(ux.listen)+'</strong></div><p class="id-note">Время учитывается с этой версии на этом устройстве.</p></section>'}
-if(tab==='import')return head+'<section class="setting-group id-import"><h3>Импорт музыки</h3><p>Загрузи аудиофайлы с устройства. Импорт по ссылкам пока не подключён; неподдерживаемые источники не выдаём за рабочие.</p><button class="primary" data-action="import">'+I('upload')+' Выбрать аудиофайлы</button><p class="id-note">MP3, AAC, WAV, FLAC и другие форматы, поддерживаемые браузером. Файлы хранятся на этом устройстве.</p><button class="secondary" data-action="nav" data-view="library">Открыть библиотеку</button></section>';
-let old=renderOriginalSettings();const mark=old.indexOf('<section class="theme-section">');const end=old.indexOf('<p class="tagline" style="margin:22px 0">');if(mark<0||end<0)throw Error('Settings structure changed');return head+idStudioMarkup(old.slice(mark,end),identityExtras()+uxOptions())}
+if(tab==='profile'){return '<section class="id-profile" id="id-profile-card"><div class="id-name"><div class="id-avatar" role="img" aria-label="Аватар">'+I('profile')+'</div><div><h2>Моя Beta</h2><span class="muted">Локальный профиль</span><p class="id-profile-bio"></p></div></div><div class="id-stats"><div><strong>'+state.liked.size+'</strong><small>Понравились</small></div><div><strong>'+state.playlists.length+'</strong><small>Плейлисты</small></div><div><strong>'+[...known.values()].filter(t=>t.source==='local').length+'</strong><small>Мои файлы</small></div></div></section>'+idProfileEditor()+installButton+'<div class="section-heading"><h2>Любимая музыка</h2></div>'+'<div id="id-favourites">'+idFavourites()+'</div><section class="setting-group ux-stats"><h3>Твоё время</h3><div class="setting-row"><div>В приложении</div><strong data-ux-use>'+uxTime(ux.use)+'</strong></div><div class="setting-row"><div>Прослушано</div><strong data-ux-listen>'+uxTime(ux.listen)+'</strong></div><p class="id-note">Время учитывается с этой версии на этом устройстве.</p></section>'}
+if(tab==='import')return '<section class="setting-group id-import"><h3>Импорт музыки</h3><p>Загрузи аудиофайлы с устройства. Импорт по ссылкам пока не подключён; неподдерживаемые источники не выдаём за рабочие.</p><button class="primary" data-action="import">'+I('upload')+' Выбрать аудиофайлы</button><p class="id-note">MP3, AAC, WAV, FLAC и другие форматы, поддерживаемые браузером. Файлы хранятся на этом устройстве.</p><button class="secondary" data-action="nav" data-view="library">Открыть библиотеку</button></section>';
+let old=renderOriginalSettings();const mark=old.indexOf('<section class="theme-section">');const end=old.indexOf('<p class="tagline" style="margin:22px 0">');if(mark<0||end<0)throw Error('Settings structure changed');return idStudioMarkup(old.slice(mark,end),identityExtras()+uxOptions())}
 
 // The hero and the studio never need two live renderers. Keep one canvas
 // between visits, including its compiled program and current animation time.
@@ -911,9 +977,28 @@ function attachOrb(slot){
 function parkOrb(){
  if(appOrb&&appOrb.parentElement!==orbParking)orbParking.append(appOrb);
 }
-function renderPage(){const el=$('#main'),y=el.scrollTop,prevView=idLastView,prevTab=idLastTab;const switching=state.view==='settings'&&prevView==='settings'&&profileTab!==prevTab&&el.querySelector('.id-tabs');if(!switching)renderSidebar();
- if(!idSwipeRender)parkOrb();
- if(switching){const template=document.createElement('template');template.innerHTML=renderSettings();const fresh=template.content.querySelector('.id-tabs'),current=el.querySelector('.id-tabs');while(current.nextSibling)current.nextSibling.remove();while(fresh.nextSibling)el.append(fresh.nextSibling);current.setAttribute('style',fresh.getAttribute('style'));for(const button of current.querySelectorAll('[data-tab]')){const active=button.dataset.tab===profileTab;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));}}else el.innerHTML=state.view==='home'?renderHome():state.view==='discover'?renderDiscover():state.view==='search'?renderSearch():state.view==='library'?renderLibrary():state.view==='flow'?renderFlow():renderSettings();if(state.view==='settings'){if(profileTab==='personal'){idStudioPrepare(el);const orb=attachOrb(el.querySelector('.id-stage-orb'));if(orb){if(ux.orb!=='original')orb.dataset.previewMaterial=ux.orb;window.BetaSignatureOrb?.mount(orb,ux.orb,ux.orbPhoto)}}idPrepareControls(el);if(profileTab==='profile')idRefreshProfile()}el.scrollTop=state.view==='settings'&&prevView==='settings'&&profileTab===prevTab?y:0;if(state.view==='search')renderSearchResults();if(state.view==='discover')idPrepareControls(el);if(state.view==='home'){attachOrb(el.querySelector('.hero-orb'));window.BetaSignatureOrb?.mount(el.querySelector('.hero-orb'),ux.orb,ux.orbPhoto)}idAnimatePage(el,state.view,profileTab,prevView,prevTab);idLastView=state.view;idLastTab=profileTab;if(state.view==='home'&&!state.discover.length&&!state.discoverLoading)loadDiscover();}
+function idMountStudio(panel){
+ const orb=attachOrb(panel.querySelector('.id-stage-orb'));
+ if(!orb)return;
+ if(ux.orb!=='original')orb.dataset.previewMaterial=ux.orb;
+ window.BetaSignatureOrb?.mount(orb,ux.orb,ux.orbPhoto)
+}
+function idPreparePanel(panel,tab){
+ if(tab==='personal')idStudioPrepare(panel);
+ if(tab==='profile')idRefreshProfile(panel.querySelector('.id-profile'));
+ idPrepareControls(panel);
+}
+function renderPage(){
+ const el=$('#main'),y=el.scrollTop,prevView=idLastView,prevTab=idLastTab;
+ idStopTabs();renderSidebar();parkOrb();
+ el.innerHTML=state.view==='home'?renderHome():state.view==='discover'?renderDiscover():state.view==='search'?renderSearch():state.view==='library'?renderLibrary():state.view==='flow'?renderFlow():renderSettings();
+ if(state.view==='settings'){
+  const panel=el.querySelector('.id-tab-panel');
+  idPreparePanel(panel,profileTab);
+  if(profileTab==='personal')idMountStudio(panel);
+  idWarmTabs();
+ }
+ el.scrollTop=state.view==='settings'&&prevView==='settings'&&profileTab===prevTab?y:0;if(state.view==='search')renderSearchResults();if(state.view==='discover')idPrepareControls(el);if(state.view==='home'){attachOrb(el.querySelector('.hero-orb'));window.BetaSignatureOrb?.mount(el.querySelector('.hero-orb'),ux.orb,ux.orbPhoto)}idAnimatePage(el,state.view,profileTab,prevView,prevTab);idLastView=state.view;idLastTab=profileTab;if(state.view==='home'&&!state.discover.length&&!state.discoverLoading)loadDiscover();}
 function setView(view){if(view!=='flow'&&view!=='discover'&&!navItems.some(x=>x[0]===view))return;if(view==='discover'&&state.view!=='discover'){uxFilterMood=state.mood||'';uxFilterGenre='';uxCatalogRows=[];uxLoadCatalog()}state.view=view;state.collection=null;if(view==='library'&&state.tab==='collection')state.tab='all';closeMenu();renderPage();}
 function refreshActiveTracks(){const container=state.view==='search'?'#search-results':null;if(container){renderSearchResults();return}
  if(state.view==='settings'&&profileTab==='profile'){
@@ -1066,8 +1151,10 @@ document.addEventListener('click',async ev=>{const btn=ev.target.closest('[data-
  case 'leave-collection':state.collection=null;state.tab='playlists';renderPage();break;
  case 'open-playlist':state.collection=btn.dataset.id;renderPage();break;
  case 'new-playlist':openDialog('Новый плейлист','Придумай название своей подборки.','Мой плейлист','Создать','',name=>createPlaylist(name));break;
+ case 'id-undo':idRestore();break;
+ case 'wallpaper-clear':idSetWallpaper(idWallAsset);break;
  case 'wallpaper-pick':$('#wallpaperinput').click();break;
- case 'wallpaper-reset':try{localStorage.removeItem('beta.signature.wallpaper');wallpaper='';applyWallpaper();toast('Фон сброшен')}catch{toast('Не удалось сбросить фон')};break;
+ case 'wallpaper-reset':idSetWallpaper('');break;
  case 'theme':{const t=themes.find(t=>t.id===btn.dataset.themeId);if(t){settings.theme=t.id;settings.accent=t.accent;applySettings();saveSoon(true);for(const card of document.querySelectorAll('.theme-card')){const active=card.dataset.themeId===t.id;card.classList.toggle('active',active);card.setAttribute('aria-pressed',String(active));card.querySelector('.theme-status').textContent=active?'Активен':'Выбрать'}idSyncAccent();toast('Стиль: '+t.name)}break;}
  case 'accent':settings.accent=btn.dataset.color;applySettings();saveSoon(true);idSyncAccent();break;
  case 'toggle-motion':settings.motion=!settings.motion;applySettings();if(!settings.motion){for(const a of idPageAnimations)a.cancel();idPageAnimations=[]}saveSoon(true);btn.classList.toggle('on',settings.motion);btn.setAttribute('aria-checked',String(settings.motion));break;
@@ -1092,47 +1179,69 @@ document.addEventListener('click',async ev=>{const btn=ev.target.closest('[data-
 });
 document.addEventListener('input',e=>{const input=e.target;
  if(input.id==='id-profile-name'||input.id==='id-profile-bio'){if(input.id==='id-profile-name')idProfile.name=input.value.slice(0,40);else idProfile.bio=input.value.slice(0,150);idRefreshProfile();idSaveProfile();return}
- if(input.matches('[data-id-setting]')){const k=input.dataset.idSetting;if(input.type==='range')idSetRangeFill(input);if(idRanges[k]){const n=Number(input.value),r=idRanges[k];if(!Number.isFinite(n)||n<r[0]||n>r[1])return;settings[k]=n;const out=document.querySelector('[data-id-output="'+k+'"]');if(out)out.textContent=n+({idScale:'%',idGlass:'%',idTransparency:'%',idDuration:' мс'}[k]||' px')}else if(idChoices[k]&&idChoices[k].includes(input.value))settings[k]=input.value;else if(k==='accent'&&/^#[0-9a-f]{6}$/i.test(input.value)){settings.accent=input.value;idSyncAccent()}else return;idQueueApply(k==='accent');saveSoon(true);return}
+ if(input.matches('[data-id-setting]')){const k=input.dataset.idSetting;if(input.type==='range')idSetRangeFill(input);if(idRanges[k]){const n=Number(input.value),r=idRanges[k];if(!Number.isFinite(n)||n<r[0]||n>r[1])return;settings[k]=n;const out=document.querySelector('[data-id-output="'+k+'"]');if(out)out.textContent=n+({idScale:'%',idGlass:'%',idTransparency:'%',idDuration:' мс'}[k]||' px')}else if(idChoices[k]&&idChoices[k].includes(input.value))settings[k]=input.value;else if(k==='accent'&&/^#[0-9a-f]{6}$/i.test(input.value)){idColorStart??=settings.accent;settings.accent=input.value;idSyncAccent()}else return;idQueueApply(k==='accent');saveSoon(true);return}
  if(input.id==='searchInput'){startSearch(input.value);return}
  if(input.matches('[data-timeline]')){const t=Math.max(0,Number(input.value)||0);if(Number.isFinite(activeAudio.duration)&&t<=activeAudio.duration)activeAudio.currentTime=t;updateTimeUI();return}
  if(input.matches('[data-volume]')){settings.volume=Number(input.value);audioLocal.volume=audioRemote.volume=settings.volume/100;input.style.setProperty('--value',settings.volume+'%');saveSoon();return}
  if(input.matches('[data-eq]')){const index=Number(input.dataset.eq);if(index>=0&&index<3){settings.eq[index]=Number(input.value);settings.eqPreset='custom';input.style.setProperty('--value',((settings.eq[index]+12)/24*100)+'%');input.parentElement.querySelector('span').textContent=(settings.eq[index]>0?'+':'')+settings.eq[index]+' dB';applyEQ();saveSoon()}return}
  if(input.matches('[data-setting]')){const key=input.dataset.setting;if(input.type==='range'){idSetRangeFill(input);const out=input.closest('.id-control')?.querySelector('.id-legacy-value');if(out)out.textContent=input.value+(key==='sidebar'?' px':'%')}if(key==='speed'){settings.speed=Number(input.value);audioRemote.playbackRate=audioLocal.playbackRate=settings.speed}else if(key==='glow'){settings.glow=Number(input.value)}else if(key==='wallDark'){settings.wallDark=Number(input.value)}else if(key==='sidebar')settings.sidebar=Number(input.value);idQueueApply(true);saveSoon(true);return}
 });
-document.addEventListener('change',e=>{const input=e.target;if(input.matches('[data-volume]'))renderPlayer();});
-$('#wallpaperinput').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;let url=URL.createObjectURL(f);try{let im=new Image();im.src=url;await im.decode();const k=Math.min(1,1400/Math.max(im.width,im.height));let c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const next=c.toDataURL('image/jpeg',.82);try{localStorage.setItem('beta.signature.wallpaper',next);wallpaper=next;applyWallpaper();toast('Фон изменён')}catch{toast('Фон не сохранён. Проверь место на устройстве.')}}catch{toast('Не удалось открыть фотографию')}finally{URL.revokeObjectURL(url);e.target.value=''}});
+document.addEventListener('change',e=>{const input=e.target;if(input.matches('[data-id-setting=accent]'))idColorStart=null;if(input.matches('[data-volume]'))renderPlayer();});
+$('#wallpaperinput').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;let url=URL.createObjectURL(f);try{let im=new Image();im.src=url;await im.decode();const k=Math.min(1,1400/Math.max(im.width,im.height));let c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const ctx=c.getContext('2d');ctx.fillStyle='#111a25';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);const next=c.toDataURL('image/jpeg',.82);idSetWallpaper(next)}catch{toast('Не удалось открыть фотографию')}finally{URL.revokeObjectURL(url);e.target.value=''}});
 $('#fileinput').addEventListener('change',e=>{importFiles([...e.target.files]);e.target.value=''});
 $('#lrcinput').addEventListener('change',async e=>{const f=e.target.files?.[0],t=activeSong();if(!f||!t)return;try{const content=await f.text(),synced=parseLrc(content);state.lyrics={type:'found',text:content,synced};state.lyricsFor=t.id;state.lastLyricIndex=-1;if(state.nowOpen){renderNow();highlightLyrics(activeAudio.currentTime||0)}toast('Текст песни загружен')}catch{toast('Не удалось открыть текст')}e.target.value=''});
 $('#dialogroot').addEventListener('submit',e=>{e.preventDefault();const root=$('#dialogroot');const v=$('#dialogInput')?.value?.trim();if(v&&typeof root._callback==='function'){const cb=root._callback;closeDialog();cb(v)}});
 $('#dialogroot').addEventListener('click',e=>{if(e.target===$('#dialogroot'))closeDialog()});
 document.addEventListener('keydown',e=>{const t=e.target;if(idDialog.open)return;const editing=t instanceof HTMLInputElement||t instanceof HTMLTextAreaElement||t instanceof HTMLSelectElement;if(e.key==='Escape'){closeNow();closeMenu();closeDialog();return}if(editing)return;if(e.code==='Space'&&!t.closest('button,a,[role=button]')){e.preventDefault();togglePlay()}if(e.key==='ArrowRight'&&e.altKey){e.preventDefault();nextTrack(true)}if(e.key==='ArrowLeft'&&e.altKey){e.preventDefault();prevTrack()}if(e.key==='Enter'){const target=document.activeElement;if(target?.dataset.action&&!target.matches('button,a,input,select,textarea')){e.preventDefault();target.click()}}});
 // Profile tabs: horizontal touch gestures with live drag and snap-back.
-let idSwitchProfileTab;
+let idSwitchProfileTab,idWarmTabs,idStopTabs;
 {
  const main=$('#main'), tabs=['profile','personal','import'];
- let gesture=null, settling=false, finishTransition=null;
+ let gesture=null,finishTransition=null,warmFrame=0;
  const excluded='input,textarea,select,[contenteditable],[role="slider"],.id-slider';
- const panels=()=>{const t=main.querySelector('.id-tabs');if(!t)return [];const existing=main.querySelector(':scope > .id-swipe-layer:not(.id-swipe-outgoing)');if(existing)return [existing];const nodes=Array.from(main.children).slice(Array.from(main.children).indexOf(t)+1);if(!nodes.length)return [];const layer=document.createElement('div');layer.className='id-swipe-layer';t.after(layer);for(const n of nodes)layer.append(n);return [layer]};
- const unwrap=n=>{if(n?.parentNode===main&&n.classList.contains('id-swipe-layer')&&!n.classList.contains('id-swipe-outgoing'))n.replaceWith(...n.childNodes)};
- const finishActive=()=>{if(finishTransition)finishTransition()};
+ // Prepare adjacent tabs off-DOM between gestures. The same nodes are promoted
+ // on release, including the slider bindings. No second orb renderer is started.
+ const prepared=new Map();
+ const active=()=>main.querySelector(':scope > .id-tab-panel:not([inert])');
+ const finishActive=()=>finishTransition?.();
+ function prepare(tab){
+  if(!prepared.has(tab)){
+   const panel=document.createElement('div');
+   panel.className='id-tab-panel';
+   panel.innerHTML=idPanelMarkup(tab);
+   idPreparePanel(panel,tab);
+   panel.inert=true;panel.setAttribute('aria-hidden','true');
+   for(const el of panel.querySelectorAll('[id]')){el.dataset.panelId=el.id;el.removeAttribute('id')}
+   prepared.set(tab,panel);
+  }
+  return prepared.get(tab)
+ }
+ idWarmTabs=()=>{
+  cancelAnimationFrame(warmFrame);
+  prepared.clear();
+  if(!idMotionEnabled())return;
+  warmFrame=requestAnimationFrame(()=>{
+   if(state.view!=='settings'||gesture?.axis==='x')return;
+   const i=tabs.indexOf(profileTab);
+   for(const j of [i-1,i+1])if(tabs[j])prepare(tabs[j]);
+  })
+ };
+ idStopTabs=()=>{
+  cancelAnimationFrame(warmFrame);finishActive();
+  if(gesture){reset(gesture);gesture=null}
+  prepared.clear();
+ };
  const indicatorPosition=g=>Math.max(0,Math.min(2,tabs.indexOf(g.tab)-(g.offset||0)/g.width))*100;
  // During a swipe reveal the actual neighbouring content. It is inert, has no
- // duplicate IDs and does not start a second renderer or bind any listeners.
+ // duplicate IDs and does not start a second renderer.
  function revealNeighbour(g){
   const dir=g.offset<0?1:-1, next=tabs[tabs.indexOf(g.tab)+dir];
   if(g.neighbour!==next){
    g.peek?.remove();g.peek=null;g.neighbour=next;
    if(!next)return;
-   const source=document.createElement('template');
-   source.innerHTML=renderSettings(next);
-   const bar=source.content.querySelector('.id-tabs'),layer=document.createElement('div');
-   while(bar.nextSibling)layer.append(bar.nextSibling);
-   layer.className='id-swipe-peek';layer.inert=true;layer.setAttribute('aria-hidden','true');
-   if(next==='profile')idRefreshProfile(layer.querySelector('.id-profile'));
-   if(next==='personal')idStudioPrepare(layer);
-   layer.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
-   const current=g.nodes[0];
-   Object.assign(layer.style,{top:Math.max(current.offsetTop,main.scrollTop)+'px',left:current.offsetLeft+'px',width:current.offsetWidth+'px'});
+   const layer=prepare(next);
+   layer.classList.add('id-swipe-peek');
+   Object.assign(layer.style,g.box);
    g.peek=layer;main.append(layer);
   }
   if(g.peek)g.peek.style.translate=(dir*g.width+g.offset)+'px 0';
@@ -1144,32 +1253,52 @@ let idSwitchProfileTab;
   if(!tabs.includes(next)||state.view!=='settings')return;
   finishActive();if(next===profileTab)return;
   const previous=profileTab, motion=idMotionEnabled(), dir=tabs.indexOf(next)>tabs.indexOf(previous)?1:-1;
-  if(!motion){if(g){reset(g);g.nodes.forEach(unwrap)}profileTab=next;renderPage();return}
-  settling=true;
-  const old=panels()[0], indicator=main.querySelector('.id-tab-indicator');
-  if(!old){settling=false;profileTab=next;renderPage();return}
-  if(g?.frame){cancelAnimationFrame(g.frame);g.frame=0}
-  const offset=g?g.offset||0:0, width=g?.width||Math.max(1,main.clientWidth);
-  const drawn=parseFloat(old.style.translate)||0;
-  const bounds=old.getBoundingClientRect(),mainBounds=main.getBoundingClientRect();
+  const old=active(),bar=main.querySelector('.id-tabs'),indicator=bar.querySelector('.id-tab-indicator');
+  const offset=g?.offset||0,width=g?.width||Math.max(1,main.clientWidth);
   const indicatorStart=g?indicatorPosition(g):tabs.indexOf(previous)*100;
-  if(g)reset(g);
-  old.remove();
-  profileTab=next;idSwipeRender=true;try{renderPage()}finally{idSwipeRender=false}
-  const incoming=panels()[0];
-  if(!incoming){settling=false;return}
-  // Keep the outgoing real DOM as a temporary inert visual layer, with no duplicate IDs.
-  old.classList.add('id-swipe-outgoing');old.inert=true;old.setAttribute('aria-hidden','true');
-  old.removeAttribute('id');old.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
-  Object.assign(old.style,{position:'absolute',top:(bounds.top-mainBounds.top)+'px',left:(bounds.left-mainBounds.left-drawn)+'px',width:bounds.width+'px',margin:'0',pointerEvents:'none',zIndex:'3',willChange:'transform'});
-  main.append(old);incoming.style.willChange='transform';
-  const duration=Math.max(180,Math.min(420,settings.idDuration));
+  const top=g?g.panelTop:old.offsetTop-main.scrollTop;
+  const left=g?g.box.left:old.offsetLeft+'px',w=g?g.box.width:old.offsetWidth+'px';
+  const incoming=g?.neighbour===next&&g.peek?g.peek:prepare(next);
+  if(g){if(g.peek===incoming)g.peek=null;reset(g)}
+  for(const a of idPageAnimations)a.cancel();idPageAnimations=[];
+  old.inert=true;old.setAttribute('aria-hidden','true');
+  old.classList.add('id-swipe-layer','id-swipe-outgoing');
+  old.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
+  Object.assign(old.style,{position:'absolute',top:top+'px',left,width:w,pointerEvents:'none'});
+  incoming.className='id-tab-panel id-swipe-layer';
+  incoming.removeAttribute('style');incoming.inert=false;incoming.removeAttribute('aria-hidden');
+  for(const el of incoming.querySelectorAll('[data-panel-id]')){el.id=el.dataset.panelId;delete el.dataset.panelId}
+  if(!incoming.isConnected)main.append(incoming);
+  profileTab=idLastTab=next;
+  bar.setAttribute('style','--tab-index:'+tabs.indexOf(next));
+  for(const button of bar.querySelectorAll('[data-tab]')){
+   const chosen=button.dataset.tab===next;
+   button.classList.toggle('active',chosen);button.setAttribute('aria-pressed',String(chosen));
+  }
+  if(!g||g.scrollTop)main.scrollTop=0;
+  if(next==='personal')idMountStudio(incoming);
+  if(next==='profile'){
+   incoming.querySelector('[data-ux-listen]').textContent=uxTime(ux.listen);
+   incoming.querySelector('[data-ux-use]').textContent=uxTime(ux.use);
+  }
+  const duration=Math.max(115,Math.min(340,settings.idDuration)*(1-Math.abs(offset)/width));
   const options={duration,easing:eases[settings.idEase],fill:'both'};
-  const a=[old.animate([{transform:'translate3d('+offset+'px,0,0)'},{transform:'translate3d('+(-dir*width)+'px,0,0)'}],options),
-   incoming.animate([{transform:'translate3d('+(dir*width+offset)+'px,0,0)'},{transform:'translate3d(0,0,0)'}],options)];
-  if(indicator){indicator.style.transition='none';a.push(indicator.animate([{transform:'translateX('+indicatorStart+'%)'},{transform:'translateX('+tabs.indexOf(next)*100+'%)'}],options))}
-  let done=false;const finish=()=>{if(done)return;done=true;if(appOrb&&old.contains(appOrb))orbParking.append(appOrb);old.remove();a.forEach(x=>x.cancel());incoming.style.willChange='';unwrap(incoming);if(indicator)indicator.style.transition='';if(finishTransition===finish){finishTransition=null;settling=false}};
-  finishTransition=finish;Promise.allSettled(a.map(x=>x.finished)).then(finish);
+  const a=[];
+  if(motion){
+   for(const [node,start,end] of [[old,offset,-dir*width],[incoming,dir*width+offset,0]])
+    a.push(node.animate([start,end].map(x=>({transform:'translate3d('+x+'px,0,0)'})),options));
+   indicator.style.transition='none';
+   a.push(indicator.animate([indicatorStart,tabs.indexOf(next)*100].map(x=>({transform:'translateX('+x+'%)'})),options));
+  }
+  const finish=()=>{
+   if(finishTransition!==finish)return;
+   finishTransition=null;
+   if(appOrb&&old.contains(appOrb))parkOrb();
+   old.remove();a.forEach(x=>x.cancel());incoming.classList.remove('id-swipe-layer');indicator.style.transition='';
+  };
+  finishTransition=finish;
+  if(motion)Promise.allSettled(a.map(x=>x.finished)).then(finish);else finish();
+  idWarmTabs();
  }
  idSwitchProfileTab=next=>slideTo(next);
  main.addEventListener('keydown',e=>{
@@ -1183,43 +1312,57 @@ let idSwitchProfileTab;
  });
  function settle(g,next){
   if(next&&state.view==='settings'&&profileTab===g.tab){slideTo(next,g);return}
-  settling=true;
   const motion=idMotionEnabled();
   if(motion)flush(g);
   const options={duration:160,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'};
   const animations=motion?g.nodes.map(n=>n.animate([{translate:(g.offset||0)+'px 0'},{translate:'0px 0'}],options)):[];
   if(motion&&g.peek)animations.push(g.peek.animate([{translate:g.peek.style.translate},{translate:(g.offset<0?g.width:-g.width)+'px 0'}],options));
   if(motion&&g.indicator)animations.push(g.indicator.animate([{transform:'translateX('+indicatorPosition(g)+'%)'},{transform:'translateX('+tabs.indexOf(g.tab)*100+'%)'}],options));
-  let done=false;const finish=()=>{if(done)return;done=true;animations.forEach(a=>a.cancel());reset(g);g.nodes.forEach(unwrap);if(finishTransition===finish){finishTransition=null;settling=false}};
+  let done=false;const finish=()=>{if(done)return;done=true;animations.forEach(a=>a.cancel());reset(g);if(finishTransition===finish)finishTransition=null};
   finishTransition=finish;Promise.allSettled(animations.map(a=>a.finished)).then(finish);
  }
+ idReduce.addEventListener('change',()=>{if(idReduce.matches)finishActive()});
  main.addEventListener('touchstart',e=>{
-  if(gesture){reset(gesture);gesture.nodes.forEach(unwrap);gesture=null}
+  if(gesture){reset(gesture);gesture=null}
+  if(!idMotionEnabled())finishActive();
   if(state.view!=='settings'||e.touches.length!==1||e.target.closest(excluded))return;
-  finishActive();
   const t=e.touches[0];if(t.clientX<20||t.clientX>innerWidth-20)return;
-  gesture={id:t.identifier,x:t.clientX,y:t.clientY,tab:profileTab,width:Math.max(1,main.clientWidth),axis:null,nodes:[],dx:0,offset:0};
+  gesture={startOffset:0,scrollTop:main.scrollTop,id:t.identifier,x:t.clientX,y:t.clientY,tab:profileTab,width:Math.max(1,main.clientWidth),axis:null,nodes:[],dx:0,offset:0};
  },{passive:true});
  main.addEventListener('touchmove',e=>{
   const g=gesture;if(!g)return;
-  if(e.touches.length!==1||state.view!=='settings'||profileTab!==g.tab){reset(g);g.nodes.forEach(unwrap);gesture=null;return}
-  const t=e.touches[0];if(t.identifier!==g.id){reset(g);g.nodes.forEach(unwrap);gesture=null;return}const dx=t.clientX-g.x,dy=t.clientY-g.y;
-  if(!g.axis&&Math.max(Math.abs(dx),Math.abs(dy))>10){
-   if(Math.abs(dx)>Math.abs(dy)*1.25){g.axis='x';g.indicator=main.querySelector('.id-tab-indicator');if(g.indicator)g.indicator.style.willChange='transform';g.nodes=panels();for(const n of g.nodes)n.style.willChange='translate';}
+  if(e.touches.length!==1||state.view!=='settings'||profileTab!==g.tab){reset(g);gesture=null;return}
+  const t=e.touches[0];if(t.identifier!==g.id){reset(g);gesture=null;return}const dx=t.clientX-g.x,dy=t.clientY-g.y;
+  if(!g.axis&&Math.max(Math.abs(dx),Math.abs(dy))>6){
+   if(Math.abs(dx)>Math.abs(dy)*1.25){g.axis='x';
+    const panel=active();
+    if(finishTransition){
+     const matrix=getComputedStyle(panel).transform;
+     g.startOffset=matrix==='none'?parseFloat(getComputedStyle(panel).translate)||0:new DOMMatrix(matrix).m41;
+     if(g.startOffset*dx<0)g.startOffset=0;
+     finishActive();
+    }
+    g.panelTop=panel.offsetTop-main.scrollTop;
+    g.box={top:Math.max(panel.offsetTop,main.scrollTop)+'px',left:panel.offsetLeft+'px',width:panel.offsetWidth+'px'};
+    g.indicator=main.querySelector('.id-tab-indicator');g.indicator.style.willChange='transform';
+    g.nodes=[panel];panel.style.willChange='translate';}
    else if(Math.abs(dy)>=Math.abs(dx)){gesture=null;return}
   }
   if(g.axis==='x'){
-   if(e.cancelable)e.preventDefault();
-   g.dx=dx;const next=tabs[tabs.indexOf(g.tab)+(dx<0?1:-1)];
-   g.offset=next?Math.max(-g.width,Math.min(g.width,dx)):dx*.22;
-   if(idMotionEnabled())paint(g);
+   const distance=g.startOffset+dx;
+   g.dx=dx;const next=tabs[tabs.indexOf(g.tab)+(distance<0?1:-1)];
+   g.offset=next?Math.max(-g.width,Math.min(g.width,distance)):distance*.22;
+   if(idMotionEnabled()){
+    // Commit the axis lock immediately. Coalesce subsequent touch samples.
+    if(!g.started){g.started=true;flush(g)}else paint(g);
+   }
   }
- },{passive:false});
- main.addEventListener('touchcancel',()=>{const g=gesture;gesture=null;if(g)settle(g,null)},{passive:true});
+ },{passive:true});
+ main.addEventListener('touchcancel',()=>{const g=gesture;gesture=null;if(g?.axis==='x')settle(g,null)},{passive:true});
  main.addEventListener('touchend',e=>{
   const g=gesture;gesture=null;if(!g)return;
-  if(g.axis!=='x'||state.view!=='settings'||profileTab!==g.tab||e.touches.length){reset(g);g.nodes.forEach(unwrap);return}
-  const t=Array.from(e.changedTouches).find(t=>t.identifier===g.id);if(!t){reset(g);g.nodes.forEach(unwrap);return}
+  if(g.axis!=='x'||state.view!=='settings'||profileTab!==g.tab||e.touches.length){reset(g);return}
+  const t=Array.from(e.changedTouches).find(t=>t.identifier===g.id);if(!t){reset(g);return}
   g.dx=t.clientX-g.x;
   const next=Math.abs(g.dx)>=55?tabs[tabs.indexOf(g.tab)+(g.dx<0?1:-1)]:null;
   // Cancel the swipe's synthetic tap without swallowing a new tap on the incoming tab.
