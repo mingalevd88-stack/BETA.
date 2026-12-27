@@ -886,6 +886,7 @@ class MobilePreview(unittest.TestCase):
         expect(f.locator('[data-kind=orb][data-value=custom]')).to_have_attribute('aria-pressed', 'true')
         photo = f.evaluate("JSON.parse(localStorage['beta.ux.v1']).orbPhoto")
         for family in ('mercury', 'crystal', 'vortex', 'pulse', 'custom'):
+            first = None
             for n in range(1, 5):
                 key = family + (str(n) if n > 1 or family == 'custom' else '')
                 button = f.get_by_role('button', name=f'{family.title()} {n}', exact=True)
@@ -895,6 +896,11 @@ class MobilePreview(unittest.TestCase):
                 expect(f.locator('.id-stage-orb')).to_have_attribute('data-preview-material', key)
                 expect(f.locator('.id-stage-orb canvas')).to_have_count(1)
                 self.assertEqual(f.evaluate("JSON.parse(localStorage['beta.ux.v1']).orb"), key)
+                if f.locator('.id-stage-orb').get_attribute('data-orb-renderer') == 'webgl':
+                    if first is None:
+                        first = f.query_selector('.id-stage-orb canvas')
+                    else:
+                        self.assertTrue(first.evaluate("el=>el===document.querySelector('.id-stage-orb canvas')"))
         f.locator('[data-kind=orb][data-value=custom]').click()
         for mode in ('mirror', 'wide'):
             f.locator(f'[data-kind=orbUv][data-value={mode}]').click()

@@ -1037,12 +1037,12 @@
  }
 `;
  const kinds=['mercury','obsidian','crystal','nebula','auroraClassic','custom','signatureClassic'];
- function mountGPU(host,kind,src){
-   const canvas=document.createElement('canvas');
+ function mountGPU(host,kind,src,recycled){
+   const canvas=recycled||document.createElement('canvas');
    canvas.className='sig-orb-canvas';canvas.setAttribute('aria-hidden','true');
    const mesh=meshKinds.has(kind),optical=opticalKind(kind);
    const gl=canvas.getContext('webgl',{alpha:true,antialias:mesh&&devicePixelRatio<1.6,premultipliedAlpha:false,preserveDrawingBuffer:false});
-   if(!gl)return false;
+   if(!gl||gl.isContextLost())return false;
    function shader(type,source){const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)){const error=gl.getShaderInfoLog(sh);gl.deleteShader(sh);throw Error(error)}return sh}
    let program;
    try{
@@ -1075,7 +1075,13 @@
    }
    const limit=min(640,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
    let quality=1,slow=0,fast=0;
-   host.replaceChildren(canvas);host.dataset.orbRenderer='webgl';
+   if(!recycled)host.replaceChildren(canvas);
+   host.dataset.orbRenderer='webgl';
+   let recycling=false;
+   function lost(event){
+    event.preventDefault();
+    if(canvas.isConnected&&mounts.get(host)?.canvas===canvas){cleanup();mount(host,kind,src,true)}
+   }
    const {cleanup,wake}=animate(host,canvas,(time,width,dt)=>{
     if(dt){
      if(dt>48){slow++;fast=0}else if(dt<39){fast++;slow=0}else{slow=0;fast=0}
@@ -1087,12 +1093,19 @@
     gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
     render(time);
    },()=>{
+    canvas.removeEventListener('webglcontextlost',lost);
     if(tex)gl.deleteTexture(tex);
-    gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();
+    gl.useProgram(null);
+    gl.deleteBuffer(buffer);gl.deleteProgram(program);
+    if(!recycling)gl.getExtension('WEBGL_lose_context')?.loseContext();
+    else if(mesh)gl.disable(gl.CULL_FACE);
    });
-   mounts.set(host,{kind,src,canvas,cleanup,wake,uv:kind==='custom'?uvMode(host):0});
-   if(kind==='custom'&&src){const image=new Image();image.onload=()=>{if(mounts.get(host)?.canvas!==canvas)return;gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);const limit=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE));const scale=Math.min(1,limit/Math.max(image.naturalWidth,image.naturalHeight));let source=image;if(scale<1){source=document.createElement('canvas');source.width=Math.max(1,Math.floor(image.naturalWidth*scale));source.height=Math.max(1,Math.floor(image.naturalHeight*scale));const ctx=source.getContext('2d');if(!ctx)return;ctx.drawImage(image,0,0,source.width,source.height)}gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);if(gl.getError()===gl.NO_ERROR){gl.uniform1i(hp,1);wake()}};image.src=src}
-   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();if(canvas.isConnected&&mounts.get(host)?.canvas===canvas){cleanup();mount(host,kind,src,true)}},{once:true});
+   // In WebKit even explicitly lost contexts can count against the limit
+   // until GC. Reuse the surface within the same antialias/depth pipeline.
+   function recycle(){recycling=true;cleanup();return canvas}
+   mounts.set(host,{kind,src,canvas,cleanup,wake,recycle,uv:kind==='custom'?uvMode(host):0});
+   if(kind==='custom'&&src){const image=new Image();image.onload=()=>{if(mounts.get(host)?.wake!==wake)return;gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);const limit=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE));const scale=Math.min(1,limit/Math.max(image.naturalWidth,image.naturalHeight));let source=image;if(scale<1){source=document.createElement('canvas');source.width=Math.max(1,Math.floor(image.naturalWidth*scale));source.height=Math.max(1,Math.floor(image.naturalHeight*scale));const ctx=source.getContext('2d');if(!ctx)return;ctx.drawImage(image,0,0,source.width,source.height)}gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);if(gl.getError()===gl.NO_ERROR){gl.uniform1i(hp,1);wake()}};image.src=src}
+   canvas.addEventListener('webglcontextlost',lost,{once:true});
    return true;
  }
 
@@ -1136,10 +1149,12 @@
   const previous=mounts.get(host);
   const uv=kind==='custom'?uvMode(host):0;
   if(!forceCPU&&previous?.uv===uv&&previous?.kind===kind&&previous.src===src&&previous.canvas.parentNode===host){previous.wake?.();return}
-  previous?.cleanup();
+  const recycled=!forceCPU&&kind!=='original'&&previous?.recycle&&previous.canvas.parentNode===host&&
+   meshKinds.has(kind)===meshKinds.has(previous.kind) ? previous.recycle() : null;
+  if(!recycled)previous?.cleanup();
   if(kind==='original'){if(previous?.canvas.parentNode===host)previous.canvas.remove();delete host.dataset.sigOrb;delete host.dataset.orbRenderer;return}
   const token=kind+'|'+uv+'|'+src;
-  host.dataset.sigOrb=selected+'|'+uv;if(!forceCPU&&mountGPU(host,kind,src))return;host.dataset.orbRenderer='cpu-fallback';const canvas=document.createElement('canvas');canvas.className='sig-orb-canvas';canvas.width=canvas.height=N;canvas.setAttribute('aria-hidden','true');host.replaceChildren(canvas);
+  host.dataset.sigOrb=selected+'|'+uv;if(!forceCPU&&mountGPU(host,kind,src,recycled))return;host.dataset.orbRenderer='cpu-fallback';const canvas=document.createElement('canvas');canvas.className='sig-orb-canvas';canvas.width=canvas.height=N;canvas.setAttribute('aria-hidden','true');host.replaceChildren(canvas);
   const optical=opticalKind(kind);
   if(optical||meshKinds.has(kind)||kind==='auroraClassic'||kind==='signatureClassic'){
    canvas.width=canvas.height=384;
