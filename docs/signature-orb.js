@@ -242,6 +242,9 @@
   loops.push([0,0,-.167,.992,.991,.07,.139,.235]);
   const beads=v===2?[[-.46,.62,.079],[-.54,.505,.049],[-.19,.27,.032],[.14,.45,.057],[.226,.408,.029],[-.21,.76,.029],[-.62,.22,.039]]:
    v===1?[[.382,.70,.069]]:v===4?[[-.52,.635,.057]]:[[-.62,-.355,.071]];
+  // Positive values select the overhead or side diffuser. Negative
+  // values are the fraction of light blocked by adjacent pools.
+  const lighting=[[1,-.19,-.19],[1,-.82,-.19],[1,0,0],[2,-.19,-.56]][v-1];
   const pool=surface(19,44),tube=surface(14,72,true),drop=surface(8,12);
   const data=new Float32Array(pool.triangles.length*pools.length+tube.triangles.length*loops.length+drop.triangles.length*beads.length);
   let next;
@@ -265,7 +268,7 @@
       const ripple=v===2?.048*sin(5*a+3*h+.6*t)*cb*cb:.022*sin(3*a+2*h+t*.5)*cb*cb;
       const x=rx*u,y=ry*h+bow*u*u+ripple+.038*flow*u;
       const hollow=v===2&&k===0?.45*Math.exp(-((u-.78)**2+(h+.22)**2)*8):0;
-      put(pool,j*44+i,cx+c*x-s*y,cy+s*x+c*y+.025*tide*(k-1),cz+rz*w-hollow+.045*flow*u,k===0?1:v===2&&k===1?-1:0);
+      put(pool,j*44+i,cx+c*x-s*y,cy+s*x+c*y+.025*tide*(k-1),cz+rz*w-hollow+.045*flow*u,lighting[k]);
      }
     }
     append(pool);
@@ -281,7 +284,7 @@
      for(let j=0;j<=14;j++){
       const b=tau*j/14,edge=width*cos(b);
       const x=(rx+edge)*u,y=(ry+edge)*w+bow;
-      put(tube,j*72+i,cx+c*x-s*y,cy+s*x+c*y,depth+rh*sin(b));
+      put(tube,j*72+i,cx+c*x-s*y,cy+s*x+c*y,depth+rh*sin(b),cz<0?-.16:v===4?-.18+.18*u:0);
      }
     }
     append(tube);
@@ -341,7 +344,13 @@
      float box=dot(d,vec3(.32,.71,.63));
      silver=.035+.19*sky+.22*rim+(.31+.62*smoothstep(.03,1.,box))*smoothstep(-.27,-.21,box)+.87*card(d.z+.61,.012,.048);
     }
-    if(warmth<-.5)silver*=.24;
+    // The upright pool sees the left diffuser. Partially occluded
+    // inner walls see the slim strip lights but less of the overhead.
+    if(warmth>1.5){
+     float left=dot(d,vec3(-.396,.40,.82));
+     silver=.047+.12*sky+.20*rim+(.42+.74*smoothstep(.07,1.,left))*smoothstep(-.24,-.18,left)+.75*card(d.z+.64,.01,.037);
+    }
+    if(warmth<0.)silver=silver*(1.+warmth)+.62*card(d.x-.74,.015,.045)*smoothstep(.38,.74,-d.z);
     float glint=card(d.y+.51-.28*d.x,.008,.029)*smoothstep(.25,.73,-d.z);
     color=vec3(.84,.87,1.)*silver+vec3(.46,.21,.10)*glint;
    }else{
@@ -486,7 +495,11 @@
       const box=.32*dx+.71*dy+.63*dz;
       silver=.035+.19*sky+.22*rim+(.31+.62*smooth(.03,1,box))*smooth(-.27,-.21,box)+.87*smooth(.06,.012,abs(dz+.61));
      }
-     if(heat<-.5)silver*=.24;
+     if(heat>1.5){
+      const left=-.396*dx+.40*dy+.82*dz;
+      silver=.047+.12*sky+.20*rim+(.42+.74*smooth(.07,1,left))*smooth(-.24,-.18,left)+.75*smooth(.047,.01,abs(dz+.64));
+     }
+     if(heat<0)silver=silver*(1+heat)+.62*smooth(.06,.015,abs(dx-.74))*smooth(.38,.74,-dz);
      const glint=smooth(.037,.008,abs(dy+.51-.28*dx))*smooth(.25,.73,-dz);
      pixels[p]=214*silver+117*glint;pixels[p+1]=222*silver+54*glint;pixels[p+2]=255*silver+26*glint;pixels[p+3]=255;
     }
