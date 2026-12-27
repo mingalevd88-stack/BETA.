@@ -296,3 +296,7 @@ html .wallpaper-actions button{white-space:normal;max-width:100%;overflow-wrap:a
  /* On short phones these controls sit below the preview and the fold. */
  .id-swipe-peek .id-studio:has([data-category=material][aria-pressed=true]) .id-studio-groups{content-visibility:hidden;contain-intrinsic-size:600px}
 }
+
+/* The enclosing field owns the single focus indicator, including keyboard input. */
+html .search-box:focus-within{outline:2px solid #d6e0ec;outline-offset:-2px;box-shadow:none}
+html .search-box input:focus{outline:none;box-shadow:none}

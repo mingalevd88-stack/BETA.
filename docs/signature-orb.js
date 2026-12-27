@@ -529,7 +529,7 @@
    pixels[i*4+3]=255*clamp((1-r)*size/3)*(opticalGlass?1-(family==='crystal'?.17:.065)*z:1);
    count++;
   }
-  let red=0,green=0,blue=0;
+  let red=0,green=0,blue=0,coverage=0;
   let table=null,W,H;
   function setField(image){
    const cv=document.createElement('canvas');
@@ -574,9 +574,8 @@
   function signature(x,y,z,t){
    const r=sqrt(x*x+y*y),h=sqrt(max(0,.23-r*r));
    const fire=sqrt((x-.045*sin(t))**2+(y+(v===1?.39:-.005))**2);
-   const soft=.08*smooth(.76,1,abs(y))+.026*r+.09*exp(-abs(r-.91)*36);
-   const lit=.13*exp(-3*fire),top=pow(max(0,.22*x-.85*y+.47*z),9);
-   red=.011+lit+.57*soft+.38*top;green=.007+.46*lit+.6*soft+.39*top;blue=.025+.12*lit+.82*soft+.52*top;
+   coverage=1-smooth(.47,.49,r);
+   red=.13*exp(-3*fire);green=.46*red;blue=.12*red;
    if(r<.48){
     const ar=red,ag=green,ab=blue;
     const dx=2*x*h/.23,dy=2*y*h/.23,dz=2*h*h/.23-1;
@@ -593,15 +592,15 @@
     const fade=smooth(.466,.48,r);
     red=mix(red,ar,fade);green=mix(green,ag,fade);blue=mix(blue,ab,fade);
    }
-   const ring=exp(-abs(r-.77)*51)*smooth(.31,.67,abs(y)),sky=smooth(.49,.90,y)*smooth(.12,.78,z);
    const rim=.27*exp(-abs(r-.46)*50);
-   red+=.46*ring+.33*sky+rim;green+=.43*ring+.45*sky+.46*rim;blue+=.65*ring+.64*sky+.12*rim;
+   red+=rim;green+=.46*rim;blue+=.12*rim;
    for(let j=5;j>=0;j--){
     const a=planes[j],u=a[1]*x+a[0]*y,b=a[1]*y-a[0]*x,k=max(.028,abs(a[2]));
     const m=b/k,l=sqrt(u*u+m*m),d=(l-a[3])*max(.035,l)/max(.035,sqrt(u*u+m*m/(k*k)));
     if(abs(d)>.12)continue;
-    const w=j===0?.039:j===1?.011:.004,near=b*a[2]<=0?1:r<.47?.21:.73;
+    const w=j===0?.018:j===1?.009:.004,near=b*a[2]<=0?1:r<.47?.21:.73;
     const mask=near*(1-smooth(w,w+.011,abs(d)))*(v===2&&j>0?.63:1),lamp=.44+.42*sin(j+u*6+b*4+t*.44+.88)+.22*abs(u);
+    coverage+=mask*(1-coverage);
     const edge=exp(-abs(d+w*.55)*150)+exp(-abs(d-w*.8)*180);
     const light=(.045+lamp*.21+edge*(.24+lamp*1.12)+(exp(-abs(u+.69)*13)+exp(-abs(u-.62)*11))*(j===0?.65:.04))*mask+(.018+.62*lamp**12)*exp(-abs(d)*50)*near;
     red=red*(1-mask)+.87*light;green=green*(1-mask)+(j<2?.74:.5)*light;blue=blue*(1-mask)+(j<2?.80:.33)*light;
@@ -610,9 +609,6 @@
    const glow=1.4*exp(-128*fire*fire);
    const sideLight=exp(-abs(abs(x)-.463)*27-abs(y)*15)*(v===1?1.26:.53);
    red+=sideLight;green+=sideLight*.7;blue+=sideLight*.41;
-   const crown=.56*max(0,-.15*x+.915*y+.372*z)**29;
-   const low=exp(-abs(r-.93)*62)*smooth(.42,.84,-y);
-   red+=.78*crown+.38*low;green+=.77*crown+.41*low;blue+=.96*crown+.61*low;
    const upper=sqrt((x+.04)**2+(y-.453)**2);
    const flare=exp(-abs(y+(v===1?.39:-.005))*67-abs(x)*4);
    const sun=v===1?.94*exp(-14*upper)+.57*flare:.26*flare;
@@ -678,7 +674,8 @@
    for(let i=0;i<count;i++){
     red=.018;green=.024;blue=.046;
     shade(cx[i],cy[i],cz[i],t);
-    const p=indices[i],shine=keys[i]*(family==='signature'?.47:.21);
+    const p=indices[i],shine=family==='signature'?0:keys[i]*.21;
+    if(family==='signature')pixels[p+3]=255*coverage;
     pixels[p]=255*(red+.52*shine);pixels[p+1]=255*(green+.67*shine);pixels[p+2]=255*(blue+.94*shine);
    }
    g.putImageData(frame,0,0);
@@ -778,7 +775,7 @@
   [[-.28,.345,.941],[.48,.596,.929],[-.686,.436,.91],[.967,.574,.899],[-.075,.725,.835],[.265,.425,.94]]
  ];
  function orbit(v,j,t,out){
-  const [a,dip,radius]=orbits[v-1][j],spin=.22*t;
+  const [a,dip,radius]=orbits[v-1][j],spin=(.19+.034*j)*t;
   const nx=sin(a)*sqrt(1-dip*dip),ny=cos(a)*sqrt(1-dip*dip);
   const angle=Math.atan2(-nx*cos(spin)-dip*sin(spin),ny);
   out.set([sin(angle),cos(angle),dip*cos(spin)-nx*sin(spin),radius]);
@@ -853,6 +850,7 @@
  }`,
   signature:`
  uniform vec4 orbits[6];
+ float coverage;
  // Project an orbit's two axes and recover its pupil depth. The back arc
  // remains visible through glass but is attenuated behind the inner globe.
  vec3 field(vec3 p,float v,float t){
@@ -861,8 +859,7 @@
    vec2 focus=vec2(.045*sin(t),v==1.?-.39:.005);
    float fire=length(p.xy-focus);
    vec3 c=vec3(.011,.007,.025)+gold*.13*exp(-3.*fire);
-   c+=vec3(.57,.6,.82)*(.08*smoothstep(.76,1.,abs(p.y))+.026*r+.09*exp(-abs(r-.91)*36.));
-   c+=vec3(.24,.23,.28)*pow(max(0.,dot(p,vec3(.22,-.85,.47))),9.);
+   coverage=1.-smoothstep(.47,.49,r);
    if(r<.48){
     vec3 back=c;
     c*=.22;
@@ -882,9 +879,6 @@
     c+=gold*(.05+.23*exp(-13.*h));
     c=mix(c,back,smoothstep(.466,.48,r));
    }
-   c+=vec3(.09,.12,.19)*exp(-abs(r-.975)*63.);
-   c+=vec3(.46,.43,.65)*exp(-abs(r-.77)*51.)*smoothstep(.31,.67,abs(p.y));
-   c+=vec3(.33,.45,.64)*smoothstep(.49,.90,p.y)*smoothstep(.12,.78,p.z);
    c+=gold*.27*exp(-abs(r-.46)*50.);
    for(int j=5;j>=0;j--){
     float k=float(j),spin=t*.22;
@@ -895,10 +889,11 @@
     vec2 u=vec2(q.x,q.y/ratio);
     float d=(length(u)-rad)*max(.035,length(u))/max(.035,length(vec2(u.x,u.y/ratio)));
     float nearArc=step(0.,-q.y*ellipse.z);
-    float w=j==0?.039:j==1?.011:.004;
+    float w=j==0?.018:j==1?.009:.004;
     float mask=1.-smoothstep(w,w+.011,abs(d));
     float l=clamp(.44+.42*sin(k+q.x*6.+q.y*4.+spin*2.+.88)+.22*abs(q.x),.0,1.);
     float occ=mix(r<.47?.21:.73,1.,nearArc);
+    coverage+=mask*occ*(1.-coverage);
     vec3 metal=mix(vec3(.89,.44,.22),vec3(.83,.85,1.),v==1.?(j<3?.84:.28):(j==0?.58:.14));
     float edge=exp(-abs(d+w*.55)*150.)+exp(-abs(d-w*.8)*180.);
     float glint=exp(-abs(q.x+.69)*13.)+exp(-abs(q.x-.62)*11.);
@@ -908,9 +903,6 @@
    c+=gold*(v==2.?.18:.01)*exp(-2.*fire);
    float sideLight=exp(-abs(abs(p.x)-.463)*27.-abs(p.y)*15.);
    c+=vec3(1.,.7,.41)*sideLight*(v==1.?1.26:.53);
-   float crown=pow(max(0.,dot(p,vec3(-.15,.915,.372))),29.);
-   c+=vec3(.78,.77,.96)*.56*crown;
-   c+=vec3(.38,.41,.61)*exp(-abs(r-.93)*62.)*smoothstep(.42,.84,-p.y);
    float upper=length(p.xy-vec2(-.04,.453));
    float flare=exp(-abs(p.y-focus.y)*67.-abs(p.x)*4.);
    c+=gold*(v==1.?.94*exp(-14.*upper)+.57*flare:.26*flare);
@@ -953,6 +945,7 @@
    if(r2>1.){gl_FragColor=vec4(0.);return;}
    vec3 p=vec3(q,sqrt(1.-r2));
    vec3 color=field(p,variant,time);
+   ${family==='signature'?'gl_FragColor=vec4(min(color,vec3(1.)),coverage);return;':''}
    float rim=pow(1.-p.z,2.);
    vec3 tint=normalize(color+vec3(.016,.026,.053));
    float key=pow(max(0.,dot(p,vec3(-.34,.83,.44))),19.);

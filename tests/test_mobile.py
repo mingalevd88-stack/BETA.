@@ -979,6 +979,24 @@ class MobilePreview(unittest.TestCase):
         self.assertEqual(settings['layout'], 'list')
         self.assertEqual(settings['extra'], 'keep')
 
+    def test_search_single_focus(self):
+        self.open()
+        self.nav('search')
+        field = self.f.locator('#searchInput')
+        for method in ('tap', 'keyboard'):
+            if method == 'tap':
+                field.tap()
+                field.fill('Demo')
+            else:
+                self.page.keyboard.press('Tab')
+                self.page.keyboard.press('Shift+Tab')
+            expect(field).to_be_focused()
+            self.assertTrue(field.evaluate("""e=>{
+                const box=getComputedStyle(e.closest('.search-box'));
+                return getComputedStyle(e).outlineStyle==='none' && box.outlineStyle==='solid'
+                  && parseFloat(box.borderRadius)>0 && parseFloat(box.outlineWidth)>=2
+            }"""))
+
     def test_collection_distinct_animated_materials(self):
         self.page.emulate_media(reduced_motion='no-preference')
         self.open()
@@ -1000,16 +1018,27 @@ class MobilePreview(unittest.TestCase):
                     if (this.canvas.parentNode !== host) return result;
                     const size = this.canvas.width, pixels = cpu ? args[0].data : new Uint8Array(size*size*4);
                     if (!cpu) this.readPixels(0,0,size,size,this.RGBA,this.UNSIGNED_BYTE,pixels);
-                    let hash = 0, lit = 0;
+                    let hash = 0, lit = 0, clear = 0, arcs = 0;
                     for(let i=0;i<pixels.length;i+=16) {
                         if(pixels[i+3]>100 && pixels[i]+pixels[i+1]+pixels[i+2]>120) lit++;
+                        const r = Math.hypot((i/4)%size-size/2,Math.floor(i/(4*size))-size/2)/size;
+                        if (r>.20 && r<.33) {
+                            if (!pixels[i+3]) clear++;
+                            if (pixels[i+3]>90) arcs++;
+                        }
                         hash = (hash*31+pixels[i]*7+pixels[i+1]*5+pixels[i+2])|0;
+                    }
+                    if (['signature','aurora'].includes(host.dataset.testKind)) {
+                        if (!arcs || clear < size*size*.03 ||
+                            pixels[(Math.floor(size/2)*size+Math.floor(size/2))*4+3]<230)
+                            throw Error('Signature needs open space, rings and a solid core');
                     }
                     samples.push([hash,lit,pixels[3]]);
                     return result;
                 };
                 try {
                     for (const k of kinds) {
+                        host.dataset.testKind = k;
                         samples = [];
                         api.mount(host,k,'',cpu);
                         if (!cpu && host.dataset.orbRenderer !== 'webgl') return {failed:k};
