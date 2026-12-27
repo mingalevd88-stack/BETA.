@@ -216,27 +216,37 @@
  function liquidMesh(kind){
   const variant=Number(kind.slice(7)||1);
   const rows=24,cols=64,section=surface(rows,cols),drop=surface(10,12);
-  const cuts=[null,[-1.57,-.79,-.13,1.57],[-1.57,-.70,.11,1.57],[-1.57,-.54,.60,1.57],[-1.57,-.84,.32,1.57]][variant];
-  const tilt=[0,.38,-.12,.71,-.96][variant];
-  const beads=variant===2?[[.32,.55,.049],[.38,.46,.024],[-.45,.37,.064],[-.56,.24,.031],[-.12,.39,.024],[.52,-.2,.074],[-.43,-.41,.04]]:[];
+  const cuts=[null,[-1.57,-.82,-.27,1.57],[-1.57,-.73,.02,1.57],[-1.57,-.44,.55,1.57],[-1.57,-.29,.20,1.57]][variant];
+  const tilt=[0,.31,.12,.51,1.02][variant];
+  const beads=variant===2?[[.12,.34,.046],[.19,.31,.02],[-.45,.49,.054],[-.53,.43,.022],[-.10,.39,.021],[-.59,.21,.036],[-.43,-.41,.04]]:variant===1?[[.29,.54,.067]]:[];
   const data=new Float32Array(section.triangles.length*3+beads.length*drop.triangles.length);
   return t=>{
    const ca=cos(tilt),sa=sin(tilt);
    for(let part=0;part<3;part++){
     for(let i=0;i<cols;i++){
      const a=tau*i/cols,u=a+.34*t,front=sin(a),side=cos(a);
-     const wave=.135*sin(2*u+.7*variant)+.062*cos(3*u+t*.4)+.095*sin(u*3-variant);
      const fold=.5+.5*sin(u-variant+t*.32);
-     const gap=(.014+(variant===2?.096:.057)*(1+sin(2*u+t)))*(.25+.75*front*front);
-     const lo=part?cuts[part]+wave+gap:-1.5707;
-     const hi=part===2?1.5707:cuts[part+1]+wave-gap;
+     // A shallow crescent, a broken meniscus, a deep cup and a twisted
+     // vertical fold. Adjacent sides share the same moving boundary.
+     const wave=variant===1?.132*cos(2*u):
+      variant===2?.095*sin(3*u)+.07*cos(5*u+.4*t):
+      variant===3?.17*cos(2*u-.5)+.035*sin(5*u):.14*sin(2*u+.27*t);
+     const twist=variant===4?.082*cos(3*u):.049*sin(2*u+variant);
+     // Keep the opening through the back of the first fold aligned.
+     const gap=variant===1?.024+.112*front*front*(1+.28*sin(2*u+t)):
+      (.014+(variant===2?.085:.055)*(1+sin(2*u+t)))*(.25+.75*front*front);
+     const hollow=variant===2?.29*max(0,cos(u-.73))**10:0;
+     const lo=part?cuts[part]+wave+(part===1?-twist:twist+hollow)+gap:-1.5707;
+     const hi=part===2?1.5707:cuts[part+1]+wave+(part===0?-twist:twist)-gap;
      for(let j=0;j<=rows;j++){
       const v=j/rows,angle=v*Math.PI,lip=sin(angle);
       const lat=mix(lo,hi,.5-.5*cos(angle))+.037*sin(2*u+t+part)*lip;
-      const bend=.5+.5*cos(lat*6+3*u+.7*t);
-      const dent=variant===2?.12*bend*bend+.018*sin(5*u+lat*7+t):.018*bend;
+      const bend=.5+.5*cos(lat*5+2*u+.7*t);
+      const dent=variant===2?.066*bend*bend+.014*sin(5*u+lat*7+t):.012*bend;
       const turn=(part===0&&v<.5||part===2&&v>.5)?0:(1-lip)**3;
-      const radius=.766-turn*(.068+.073*fold)-dent*cos(lat)**2;
+      const cup=variant===3&&part===1?.31*lip*lip*(.66+.34*cos(2*u-3.2)):0;
+      const rolled=part===1&&variant!==3?.043*lip*lip*(1-fold):0;
+      const radius=.765-turn*(.093+.08*fold)-dent*cos(lat)**2-cup+rolled;
       const x=radius*cos(lat)*side,y=radius*sin(lat),z=radius*cos(lat)*front;
       section.point(j*cols+i,ca*x-sa*y,sa*x+ca*y,z);
      }
@@ -245,7 +255,7 @@
    }
    let offset=3*section.triangles.length;
    for(const [x,y,r] of beads){
-    const z=sqrt(.74**2-x*x-y*y)+.03*sin(1.2*t+15*x);
+    const z=sqrt((variant===1?.766:.74)**2-x*x-y*y)+.03*sin(1.2*t+15*x);
     for(let j=0;j<=10;j++)for(let i=0;i<12;i++){
      const a=tau*i/12,b=(j/10-.5)*3.1415;
      drop.point(j*12+i,x+r*cos(a)*cos(b),y+r*sin(b),z+r*sin(a)*cos(b));
@@ -286,15 +296,17 @@
    float light=1.1*a+.84*b+.65*c+.32*floorLight;
    vec3 color;
    if(liquid){
-    float horizon=d.y+.28*d.x-.16*d.z;
-    float roof=smoothstep(.04,.94,horizon);
-    float wall=smoothstep(.42,.95,-horizon);
-    float silver=.019+.72*roof+.35*wall+.16*rim;
-    silver+=.44*card(horizon-.88,.11,.21)*smoothstep(-.18,.32,d.z);
-    silver+=.86*card(horizon+.77,.017,.083)+.68*card(horizon-.28,.014,.034)*smoothstep(.18,.66,-d.z);
-    silver+=.8*card(d.x-.74+.13*d.y,.016,.066)*smoothstep(-.24,.73,-d.z);
-    silver+=.37*card(d.z+.62,.008,.026)*smoothstep(-.72,-.07,d.y)+.54*card(d.z+.92,.008,.04)+.54*rim*sky;
-    color=vec3(.81,.86,1.)*silver+vec3(.27,.112,.034)*card(horizon+.44,.013,.042)*smoothstep(.5,.8,-d.z);
+    // Large diffusers, a dark flag and thin return lights in reflection space.
+    float top=dot(d,vec3(.32,.79,.52));
+    float lower=dot(d,vec3(-.62,-.69,.37));
+    float silver=.023+.13*rim+.34*sky;
+    silver+=(.29+.57*smoothstep(.45,1.,top))*smoothstep(.29,.36,top)+.88*smoothstep(.56,1.,lower);
+    silver+=.48*smoothstep(.62,.95,-d.z)*(.24+.76*abs(d.y));
+    silver+=.78*card(d.z+.83,.009,.043)+.56*card(d.y+.73-.19*d.x,.008,.036)*smoothstep(.23,.7,-d.z);
+    silver+=.88*card(d.x-.77+.19*d.y,.014,.059)*smoothstep(.07,.74,-d.z);
+    silver+=.5*card(d.z+.34,.012,.032)*smoothstep(.15,.72,d.y)+.5*rim*sky;
+    float glint=card(d.y+.51-.28*d.x,.008,.029)*smoothstep(.25,.73,-d.z);
+    color=vec3(.84,.87,1.)*silver+vec3(.46,.21,.10)*glint;
    }else{
     // A dark studio with two cold softboxes and narrow strips. Reflected
     // directions rotate with each plate, while the embers stay in its seam.
@@ -427,14 +439,14 @@
       pixels[p]=196*shine+314*h;pixels[p+1]=212*shine+64*h*h;
       pixels[p+2]=255*shine+31*h;pixels[p+3]=255;continue;
      }
-     const horizon=dy+.28*dx-.16*dz;
-     const silver=.019+.72*smooth(.04,.94,horizon)+.35*smooth(.42,.95,-horizon)+.16*rim+
-      .44*smooth(.32,.11,abs(horizon-.88))*smooth(-.18,.32,dz)+.86*smooth(.10,.017,abs(horizon+.77))+
-      .68*smooth(.048,.014,abs(horizon-.28))*smooth(.18,.66,-dz)+
-      .8*smooth(.082,.016,abs(dx-.74+.13*dy))*smooth(-.24,.73,-dz)+
-      .37*smooth(.034,.008,abs(dz+.62))*smooth(-.72,-.07,dy)+.54*smooth(.048,.008,abs(dz+.92))+.54*rim*smooth(-.1,.85,dy);
-     const glint=smooth(.055,.013,abs(horizon+.44))*smooth(.5,.8,-dz);
-     pixels[p]=207*silver+69*glint;pixels[p+1]=219*silver+29*glint;pixels[p+2]=255*silver+9*glint;pixels[p+3]=255;
+     const sky=smooth(-.1,.85,dy),top=.32*dx+.79*dy+.52*dz,lower=-.62*dx-.69*dy+.37*dz;
+     const silver=.023+.13*rim+.34*sky+(.29+.57*smooth(.45,1,top))*smooth(.29,.36,top)+.88*smooth(.56,1,lower)+
+      .48*smooth(.62,.95,-dz)*(.24+.76*abs(dy))+.78*smooth(.052,.009,abs(dz+.83))+
+      .56*smooth(.044,.008,abs(dy+.73-.19*dx))*smooth(.23,.7,-dz)+
+      .88*smooth(.073,.014,abs(dx-.77+.19*dy))*smooth(.07,.74,-dz)+
+      .5*smooth(.044,.012,abs(dz+.34))*smooth(.15,.72,dy)+.5*rim*sky;
+     const glint=smooth(.037,.008,abs(dy+.51-.28*dx))*smooth(.25,.73,-dz);
+     pixels[p]=214*silver+117*glint;pixels[p+1]=222*silver+54*glint;pixels[p+2]=255*silver+26*glint;pixels[p+3]=255;
     }
    }
    g.putImageData(frame,0,0);
@@ -459,7 +471,7 @@
    cx[count]=a;cy[count]=b;cz[count]=z;indices[count]=i*4;
    keys[count]=.18*(1-z)**2+.41*(1-z)**6+.28*pow(max(0,-.34*a+.83*b+.44*z),19)+
     .32*pow(max(0,.31*a+.89*b+.332*z),52)+.38*exp(-abs(z-.195)*17)*smooth(.57,.89,b)+.2*exp(-abs(z-.14)*24);
-   pixels[i*4+3]=255*clamp((1-r)*size/3)*(opticalGlass?1-.065*z:1);
+   pixels[i*4+3]=255*clamp((1-r)*size/3)*(opticalGlass?1-(family==='crystal'?.17:.065)*z:1);
    count++;
   }
   let red=0,green=0,blue=0;
@@ -518,7 +530,7 @@
     blue+=spark+light*(v===1?.78+.12*s:v===2?.68+.32*s:v===3?.83-.64*s:1);
    }
   }
-  const cutDirection=[0,.64,.66,-1.04,-.31][v];
+  const cutDirection=[0,.64,.66,-.69,-1.18][v];
   const planes=Array.from({length:6},()=>new Float32Array(6));
   function position(t){
    for(let j=0;j<6;j++){
@@ -569,6 +581,12 @@
    red+=gold+glow;green+=.46*gold+.91*glow;blue+=.12*gold+.63*glow;
   }
   let cutCos=1,cutSin=0;
+  function slabMask(d,w){
+   return smooth(-.006,.006,d+w)*(1-smooth(-.006,.006,d-w));
+  }
+  function bevelLight(d){
+   return smooth(-.008,.008,d)*(1-smooth(.02,.24,d));
+  }
   function crystal(x,y,z){
    const f=.69*z-sqrt(1-.69*.69*(1-z*z)),chord=2*(.69*z-f),rim=(1-z)**1.3;
    red=.02;green=.042;blue=.09;
@@ -585,19 +603,29 @@
     const weight=.91-.18*j,blend=weight*mix(.18,.82,smooth(-.008,.008,-cut));
     const plane=(cut<0?.025+.62*lit+.74*glare:.024)*(side<-.21+.32*end?.22:1)+(side>.4-.32*end?.5*(.5+.5*cos(7*side+along+3*v+j)):0);
     const edge=abs(cut)<.055?weight*(.18+.49*lit)*exp(-abs(cut)*106):0,flash=side-.29*end+.09*rz+.04*j;
-    const band=(j===0||j===2)?(.02+.93*smooth(.05,.81,along)+.55*rim)*(1-smooth(.048,.24,flash)):0;
+    const band=(j===0||j===2)?(.02+.54*smooth(.05,.81,along)+.36*rim)*(1-smooth(.048,.24,flash)):0;
     const prism=.014+.097*rim;
     red=mix(red,plane*.7,blend)+edge+band*smooth(0,.012,flash-prism);
     green=mix(green,plane*.78,blend)+.56*edge+band*smooth(0,.012,flash);
     blue=mix(blue,plane,blend)+.22*edge+band*smooth(0,.012,flash+prism);
    }
-   const c=cutCos,s=cutSin;
-   const across=c*x+s*y,along=c*y-s*x,plane=across+.14*along+.08*z;
-   const flash=(1-smooth(.01,.45,plane))*(.73*along*along+.31*smooth(.52,1,y));
-   const d=.055*(1.21-z),key=abs(y)**6*(.57+.4*x);
-   red+=smooth(-.01,.01,plane+.13+d)*flash+.43*key;
-   green+=smooth(-.01,.01,plane+.13)*flash+.5*key;
-   blue+=smooth(-.01,.01,plane+.13-d)*flash+.69*key;
+   const across=cutCos*x+cutSin*y,along=cutCos*y-cutSin*x;
+   const intercept=v===1?.14:v===2?-.18:v===3?.26:-.27;
+   const plane=across+.18*along+.17*z-intercept,width=.33+.14*along;
+   const shift=.075+(1-z)**2;
+   const pane=.037+1.19*abs(along-.16*plane)**3+.51*smooth(.05,.58,plane+.21*along);
+   const bevel=abs(along+.26*across)-.71+.16*across-.18*z;
+   const light=smooth(.18,.83,abs(plane-.16*along)),power=.12+.78*light;
+   const key=smooth(.66,.95,abs(y))*(.08+.33*light);
+   const edge=exp(-abs(abs(plane)-width)*170)*.75,tip=exp(-abs(bevel)*130);
+   red=mix(red*1.14,pane*.66,.58*slabMask(plane+.086*shift,width))+edge+.96*tip+.64*key+power*bevelLight(bevel+.037*(1.18-z));
+   green=mix(green*1.14,pane*.78,.58*slabMask(plane,width))+.59*edge+.61*tip+.76*key+power*bevelLight(bevel);
+   blue=mix(blue*1.14,pane,.58*slabMask(plane-.067*shift,width))+.14*edge+.26*tip+key+power*bevelLight(bevel-.048*(1.18-z));
+   const streak=plane+(v===2?-.17:.20)*along+(v===2?-.35:.17);
+   const flux=smooth(-.37,.61,(v===1?-1:1)*along+.33*z)*(1-smooth(0,.39,streak));
+   red+=.78*flux*smooth(-.009,.009,streak+.058*(1.13-z));
+   green+=.87*flux*smooth(-.009,.009,streak);
+   blue+=flux*smooth(-.009,.009,streak-.052*(1.13-z));
   }
   function custom(x,y,z,t){
    const a=x*cos(.21*t)+z*sin(.21*t),b=z*cos(.21*t)-x*sin(.21*t);
@@ -628,7 +656,7 @@
    if(wave)prepareWave(t);
    else position(t);
    if(family==='crystal'){
-    const angle=cutDirection-.08+.19*t;
+    const angle=cutDirection+.19*t;
     cutCos=cos(angle);cutSin=sin(angle);
    }
    for(let i=0;i<count;i++){
@@ -809,7 +837,7 @@
    vec3 ray=refract(vec3(0.,0.,-1.),p,.69);
    vec3 exitP=p-2.*dot(p,ray)*ray;
    vec3 col=vec3(.02,.042,.09);
-   float rot0=v==1.?.64:v==2.?.66:v==3.?-1.04:-.31;
+   float rot0=v==1.?.64:v==2.?.66:v==3.?-.69:-1.18;
    for(int j=0;j<5;j++){
     float k=float(j);
     vec3 q=mix(p,exitP,.03+k*.206);
@@ -823,7 +851,7 @@
     float end=mod(along+side*.5+k*.73,1.83)-.915;
     float cut=max(abs(side)-.48,abs(end)-.79);
     float face=side+.36*end+.32*q.z;
-    float dispersion=.003+.042*(1.-p.z)+.008*abs(face);
+    float dispersion=.003+.031*(1.-p.z)+.007*abs(face);
     float glare=smoothstep(.18,.59,face)*(.49+.52*sin(k*12.+v+along*3.));
     float lit=smoothstep(.03,.48,abs(face-.08))*(.53+.46*cos(4.*along+k));
     vec3 band=smoothstep(vec3(-.009),vec3(.009),vec3(-cut)+dispersion*vec3(-1.,-.15,.76));
@@ -838,7 +866,7 @@
     col=mix(col,plane,weight*mix(.18,.82,smoothstep(-.008,.008,-cut)));
     vec3 spectrum=vec3(band.g-band.r,.18*(band.b-band.r),band.b-band.g);
     float bright=pow(lit,3.)*smoothstep(-.23,.37,side);
-    col+=weight*(edge*vec3(.97,.56,.22)*(.18+.49*lit)+spectrum*(.19+.84*glare+2.65*rim));
+    col+=weight*(edge*vec3(.97,.56,.22)*(.12+.37*lit)+spectrum*(.15+.61*glare+2.27*rim));
     col+=vec3(.86,.93,1.)*bright*.19;
     col+=vec3(1.,.64,.19)*exp(-abs(side+.22-.32*end)*132.)*(.25+.53*rim);
     float diagonal=side-.21*end+.16;
@@ -849,17 +877,35 @@
       float line=facet+.04*k;
       float fringe=.014+.097*rim;
       vec3 flash=smoothstep(vec3(.0),vec3(.012),vec3(line)+fringe*vec3(1.,.0,-1.));
-      col+=flash.bgr*(1.-smoothstep(.048,.24,line))*(.02+.93*smoothstep(.05,.81,along)+.55*rim);
+      col+=flash.bgr*(1.-smoothstep(.048,.24,line))*(.02+.54*smoothstep(.05,.81,along)+.36*rim);
     }
    }
-   vec2 cut=rot(rot0-.08+.19*t)*p.xy;
-   float plane=cut.x+.14*cut.y+.08*p.z;
-   vec3 band=smoothstep(vec3(-.01),vec3(.01),vec3(plane+.13)+vec3(.056,.0,-.052)*(.21+1.-p.z));
-   float strength=.73*cut.y*cut.y+.31*smoothstep(.52,1.,p.y);
-   col=mix(col*.76,col*1.05,smoothstep(-.012,.004,plane));
-   col+=band*(1.-smoothstep(.01,.45,plane))*strength;
-   col+=vec3(.43,.5,.69)*pow(abs(p.y),6.)*(.57+.4*p.x);
-   return col*(.87+.41*pow(1.-p.z,2.));
+   // A broad tilted cleavage plane. Refraction separates the three
+   // wavelengths most strongly near grazing incidence and at the tips.
+   vec2 cut=rot(rot0+.19*t)*p.xy;
+   float rim=1.-p.z;
+   float intercept=v==1.?.14:v==2.?-.18:v==3.?.26:-.27;
+   float plane=cut.x+.18*cut.y+.17*p.z-intercept;
+   float width=.33+.14*cut.y;
+   vec3 band=vec3(plane)+vec3(.086,.0,-.067)*(.075+rim*rim);
+   vec3 mask=smoothstep(vec3(-.006),vec3(.006),band+width)*(1.-smoothstep(vec3(-.006),vec3(.006),band-width));
+   float lamp=pow(abs(cut.y-.16*plane),3.);
+   vec3 pane=vec3(.66,.78,1.)*(.037+1.19*lamp+.51*smoothstep(.05,.58,plane+.21*cut.y));
+   col=mix(col*1.14,pane,mask*.58);
+   col+=vec3(1.,.59,.14)*exp(-abs(abs(plane)-width)*170.)*.75;
+   // A long reflected strip clipped by the opposite face.
+   float streak=plane+(v==2.?-.17:.20)*cut.y+(v==2.?-.35:.17);
+   float flux=smoothstep(-.37,.61,(v==1.?-1.:1.)*cut.y+.33*p.z);
+   vec3 split=vec3(streak)+vec3(.058,.0,-.052)*(.13+rim);
+   col+=vec3(.78,.87,1.)*flux*smoothstep(vec3(-.009),vec3(.009),split)*(1.-smoothstep(.0,.39,streak));
+   // Two bevels on the far side catch the light through the slab.
+   float bevel=abs(cut.y+.26*cut.x)-.71+.16*cut.x-.18*p.z;
+   float light=smoothstep(.18,.83,abs(plane-.16*cut.y));
+   vec3 edge=vec3(bevel)+vec3(.037,.0,-.048)*(.18+rim);
+   col+=(.12+.78*light)*smoothstep(vec3(-.008),vec3(.008),edge)*(1.-smoothstep(vec3(.02),vec3(.24),edge));
+   col+=exp(-abs(bevel)*130.)*vec3(.96,.61,.26);
+   col+=vec3(.64,.76,1.)*smoothstep(.66,.95,abs(p.y))*(.08+.33*light);
+   return col;
  }`,
   signature:`
  // Project an orbit's two axes and recover its pupil depth. The back arc
@@ -961,7 +1007,7 @@
    float fresnel=.18*rim+.41*pow(rim,3.)+.28*key+.32*gleam+.38*arc+.22*exp(-abs(p.z-.14)*24.)+.28*exp(-abs(p.z-.27)*13.)*smoothstep(.65,1.,p.y);
    color+=mix(tint,vec3(.64,.73,.93),.51)*fresnel;
    float alpha=smoothstep(0.,3./resolution.y,1.-r2);
-   float transmission=${family==='custom'?'0.':'.065'};
+   float transmission=${family==='custom'?'0.':family==='crystal'?'.17':'.065'};
    gl_FragColor=vec4(min(color,vec3(1.)),alpha*(1.-transmission*p.z));
  }`;
  }
