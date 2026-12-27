@@ -867,6 +867,71 @@ class MobilePreview(unittest.TestCase):
                 self.assertGreater(model['steps'], 10)
                 self.assertLess(model['triangles'], 11000)
 
+    def test_mercury_pools_and_optical_tables(self):
+        """Inspect uploaded surfaces and the actual material responses at rest."""
+        self.page.emulate_media(reduced_motion='reduce')
+        self.open()
+        f = self.f
+        metrics = f.evaluate("""async () => {
+            const host = document.querySelector('.hero-orb');
+            const api = BetaSignatureOrb, proto = WebGLRenderingContext.prototype;
+            const upload = proto.bufferData, draw = proto.drawArrays;
+            const frames = [], meshes = [];
+            proto.bufferData = function(target, data, usage) {
+                if(this.canvas.parentNode === host && usage === this.DYNAMIC_DRAW) {
+                    let front = 0, back = 0, lip = 0;
+                    for(let i = 0; i < data.length; i += 7) {
+                        const z = data[i+2];
+                        if(z > .4) front++;
+                        if(z < -.32) back++;
+                        if(Math.abs(z) < .25 && Math.abs(data[i+5]) > .65) lip++;
+                    }
+                    meshes.push({front,back,lip});
+                }
+                return upload.call(this,target,data,usage);
+            };
+            proto.drawArrays = function(...args) {
+                const value = draw.apply(this,args);
+                if(this.canvas.parentNode !== host) return value;
+                const n=this.drawingBufferWidth, rgba=new Uint8Array(n*n*4);
+                this.readPixels(0,0,n,n,this.RGBA,this.UNSIGNED_BYTE,rgba);
+                let gaps=0, body=0;
+                for(let y=0;y<n;y+=2)for(let x=0;x<n;x+=2){
+                    if(Math.hypot(x-n/2,y-n/2) >= n*.29) continue;
+                    if(rgba[4*(x+n*y)+3]===0) gaps++; else body++;
+                }
+                frames.push({gaps,body});
+                return value;
+            };
+            try {
+                for(const k of ['mercury','mercury2','mercury3','mercury4']) {
+                    const count = frames.length;
+                    api.mount(host,k,'');
+                    if(host.dataset.orbRenderer!=='webgl') return null;
+                    for(let i=0;i<100 && frames.length===count;i++) await new Promise(requestAnimationFrame);
+                    if(frames.length===count) throw Error('No frame for '+k);
+                }
+                return {frames,meshes};
+            } finally {
+                proto.bufferData=upload;proto.drawArrays=draw;api.mount(host,'original','');
+            }
+        }""")
+        if metrics is None:
+            self.skipTest('WebGL unavailable')
+        self.assertGreaterEqual(len(metrics['meshes']), 4)
+        for mesh in metrics['meshes']:
+            for key in ('front', 'back', 'lip'):
+                self.assertGreater(mesh[key], 100, mesh)
+        for frame in metrics['frames']:
+            self.assertGreater(frame['body'], 100, frame)
+            self.assertGreater(frame['gaps'], 0, frame)
+        for family in ('vortex', 'pulse', 'crystal', 'custom'):
+            for number in range(1, 5):
+                name = f'docs/orb-fields/{family}{number}.webp'
+                response = self.page.request.get(self.base + '/' + name)
+                self.assertTrue(response.ok, name)
+                self.assertEqual(response.body(), (ROOT / name).read_bytes())
+
     def test_collection_variants_legacy_ids_and_photo_projection(self):
         self.page.emulate_media(reduced_motion='reduce')
         self.page.add_init_script("""if(!localStorage['beta.ux.v1'])

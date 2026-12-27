@@ -11,6 +11,7 @@ OFFLINE_FILES = (
     'app/icons/beta-maskable.png', 'docs/index.html', 'docs/signature-orb.js',
     'docs/signature.css', 'docs/clear-liquid-hd(3).webp',
     'docs/signature-orb.png', 'docs/signature-wave.png',
+    *(f"docs/orb-fields/{family}{i}.webp" for family in ("crystal", "vortex", "pulse", "custom") for i in range(1, 5)),
 )
 
 

@@ -1,0 +1,99 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>BETA · Identity material baker</title>
+<p>Choose the 1672 × 941 BETA Liquid Collection v3.5 PNG. Runs entirely offline. Save the generated material tables in docs/orb-fields.</p>
+<input type="file" accept="image/png">
+<ol></ol>
+<script>
+// Inverse light transport from a single design view is underdetermined.
+// These authored cuts, emitters and depth weights specify one reconstruction.
+// Coordinates use +y up and a unit sphere. Each quadrant represents one
+// separate depth, in its own material coordinates. No text or board is shipped.
+const {sin,cos,atan2,sqrt,abs,exp,PI,hypot,log,max,min}=Math;
+const tau=2*PI;
+function bake(board){
+ const cv=document.createElement('canvas'),ctx=cv.getContext('2d');
+ if(board.width!==1672||board.height!==941)throw Error('Wrong reference dimensions');
+ cv.width=board.width;cv.height=board.height;ctx.drawImage(board,0,0);
+ const reference=ctx.getImageData(0,0,cv.width,cv.height).data;
+ const left=[271.5,426,580,735],right=[1101,1258,1414,1570];
+ const rows={crystal:[left,510,69.6],vortex:[right,163,71],pulse:[right,339,69.9],custom:[left,686.5,70.1]};
+ const files={};
+ for(const [family,[xs,cy,radius]] of Object.entries(rows))for(let v=1;v<=4;v++){
+  const cx=xs[v-1],sample=(x,y,k)=>{
+   const scale=radius/max(1,hypot(x,y)*1.015);
+   const a=cx+x*scale-.5,b=cy-y*scale-.5,p=(Math.floor(b)*1672+Math.floor(a))*4+k;
+   const u=a%1,w=b%1;
+   return ((1-u)*reference[p]+u*reference[p+4])*(1-w)+w*((1-u)*reference[p+6688]+u*reference[p+6692]);
+  };
+  const photo=family==='custom'&&v===3,coat=family==='custom'&&!photo;
+  const nx=family==='vortex'?448:photo?512:coat?320:224,ny=family==='vortex'?112:photo?256:coat?224:192;
+  const layers=family==='custom'?1:4;
+  cv.width=layers===1?nx:2*nx;cv.height=layers===1?ny:2*ny;
+  const im=ctx.createImageData(cv.width,cv.height),pixels=im.data;
+  for(let j=0;j<layers;j++)for(let b=0;b<ny;b++)for(let a=0;a<nx;a++){
+   const p=4*((b+(j>>1)*ny)*cv.width+(j%2)*nx+a);
+   const u=(a+.5)/nx*2-1,w=(b+.5)/ny*2-1;
+   let x=u,y=w,gain=1;
+   if(family==='vortex'){
+    // Unwind each logarithmic stream in cylindrical coordinates.
+    const r=(w+1)*.5,theta=u*PI-(v%2?1:-1)*1.94*log(.11+r);
+    x=r*cos(theta);y=r*sin(theta);
+    const phase=theta+(v%2?1:-1)*2.11*log(.08+r)+.24*sin(9*r+v);
+    const z=1.5+1.42*sin(phase+.45*sin(3*phase+v));
+    gain=max(0,1-abs(j-z));
+   }else if(family==='pulse'){
+    // Four ribbon cross sections, including the dark gap between crests.
+    x=u*1.08;
+    const mid=[0,.37*sin(2.56*x-.43),-.22*sin(3.94*x),.18*sin(2.8*x),.27*cos(3.5*x-.8)][v];
+    const spread=.42+.12*cos(2*x+v);
+    y=w*1.4+mid*.54;
+    const z=min(3,max(0,1.5+(y-mid*.54)/spread*1.42));
+    gain=max(0,1-abs(j-z));
+   }else if(family==='crystal'){
+    // Perspective foreshortening on four inclined faces. The inverse
+    // is a ray/plane intersection in the renderer.
+    const roll=[0,.61,.78,-.62,-1.13][v]+[0,1.31,-.23,2.32][j];
+    const slope=[.59,-.40,-.68,.29][j],depth=[.38,-.23,-.36,.14][j];
+    const h=1+.16*(slope*u*1.26+depth);
+    x=(cos(roll)*u-sin(roll)*w)*1.26/h;y=(sin(roll)*u+cos(roll)*w)*1.26/h;
+    const t=[0,.61,.78,-.62,-1.13][v],s=cos(t)*x+sin(t)*y,l=cos(t)*y-sin(t)*x;
+    const cut=s+.16*l+[0,.08,-.26,.06,-.06][v];
+    const edge=t=>min(1,max(0,.5+14*t));
+    const crown=edge(max(abs(l+.26*s)-.72,abs(s)-.82));
+    const left=edge(-.38-cut),right=edge(cut-.31);
+    const weight=j===3?crown:(1-crown)*(j===0?1-left-right:j===1?left:right);
+    gain=.079+.684*weight;
+   }else{
+    // Equirectangular material: continue around the unseen longitude.
+    const lat=w*PI*.5,lon=u*PI;
+    // Stretch the unseen side across a fresh longitude interval. Avoid
+    // repeating the design's silhouette highlight or pinching the relief.
+    const turn=abs(lon);
+    const a=turn<1.12?turn:1.12*(PI-turn)/(PI-1.12);
+    const seam=min(1,max(0,(turn-1.12)*2));
+    const tilt=photo?0:.055*seam*sin(9*lon+4*lat)*cos(lat);
+    x=sin(a*(lon<0?-1:1))*cos(lat+tilt);y=sin(lat+tilt);
+    if(photo)y=-y;
+   }
+   for(let k=0;k<3;k++){
+    const value=sample(x,y,k);
+    // Store square-root radiance for precision in faint layers.
+    pixels[p+k]=layers===1?value:255*sqrt(gain*max(0,value-[5,6,11][k])/255);
+   }
+   pixels[p+3]=255;
+  }
+  ctx.putImageData(im,0,0);
+  files[family+v+'.webp']=cv.toDataURL('image/webp',.97);
+ }
+ return files;
+}
+document.querySelector('input').onchange=async event=>{
+ const files=bake(await createImageBitmap(event.target.files[0]));
+ const list=document.querySelector('ol');list.replaceChildren();
+ for(const [name,url] of Object.entries(files)){
+  const entry=document.createElement('li'),a=document.createElement('a');
+  a.download=name;a.href=url;a.textContent=name;entry.append(a);list.append(entry);
+ }
+};
+</script>
