@@ -866,3 +866,95 @@ class MobilePreview(unittest.TestCase):
                 self.assertGreater(model['intact'], model['deep'])
                 self.assertGreater(model['steps'], 10)
                 self.assertLess(model['triangles'], 11000)
+
+    def test_collection_variants_legacy_ids_and_photo_projection(self):
+        self.page.emulate_media(reduced_motion='reduce')
+        self.page.add_init_script("""if(!localStorage['beta.ux.v1'])
+          localStorage['beta.ux.v1']=JSON.stringify({orb:'aurora',layout:'list',listen:120,extra:'keep'})""")
+        self.open()
+        self.studio('home')
+        f = self.f
+        expect(f.get_by_role('button', name='Signature 2', exact=True)).to_have_attribute('aria-pressed', 'true')
+        expect(f.locator('[data-kind=orb][data-value=nebula]')).to_have_count(1)
+        self.assertTrue(f.locator('.orb-families button').evaluate_all("""buttons=>buttons.every(b=>{
+          const r=b.getBoundingClientRect();
+          return r.left>=0 && r.right<=innerWidth+1 && r.height>=44 && r.width>=43.9;
+        })"""))
+        with self.page.expect_file_chooser() as picker:
+            f.locator('[data-action=ux-orb-upload]').click()
+        picker.value.set_files(ROOT / 'app/icons/beta-192.png')
+        expect(f.locator('[data-kind=orb][data-value=custom]')).to_have_attribute('aria-pressed', 'true')
+        photo = f.evaluate("JSON.parse(localStorage['beta.ux.v1']).orbPhoto")
+        for family in ('mercury', 'crystal', 'vortex', 'pulse', 'custom'):
+            for n in range(1, 5):
+                key = family + (str(n) if n > 1 or family == 'custom' else '')
+                button = f.get_by_role('button', name=f'{family.title()} {n}', exact=True)
+                button.click()
+                expect(button).to_have_attribute('aria-pressed', 'true')
+                expect(f.locator('[data-kind=orb][aria-pressed=true]')).to_have_count(1)
+                expect(f.locator('.id-stage-orb')).to_have_attribute('data-preview-material', key)
+                expect(f.locator('.id-stage-orb canvas')).to_have_count(1)
+                self.assertEqual(f.evaluate("JSON.parse(localStorage['beta.ux.v1']).orb"), key)
+        f.locator('[data-kind=orb][data-value=custom]').click()
+        for mode in ('mirror', 'wide'):
+            f.locator(f'[data-kind=orbUv][data-value={mode}]').click()
+            expect(f.locator('.id-stage-orb')).to_have_attribute('data-orb-uv', mode)
+        f.locator('.id-studio-top [data-action=id-undo]').click()
+        self.open()
+        expect(self.f.locator('.hero-orb')).to_have_attribute('data-orb-uv', 'mirror')
+        settings = self.f.evaluate("JSON.parse(localStorage['beta.ux.v1'])")
+        self.assertEqual(settings['orb'], 'custom')
+        self.assertEqual(settings['orbPhoto'], photo)
+        self.assertEqual(settings['layout'], 'list')
+        self.assertEqual(settings['extra'], 'keep')
+
+    def test_collection_distinct_animated_materials(self):
+        self.page.emulate_media(reduced_motion='no-preference')
+        self.open()
+        f = self.f
+        kinds = ['signature', 'aurora'] + [
+            family + (str(n) if family == 'custom' or n > 1 else '')
+            for family in ('mercury', 'crystal', 'vortex', 'pulse', 'custom')
+            for n in range(1, 5)
+        ]
+        for cpu in (False, True):
+            results = f.evaluate("""async ([kinds, cpu]) => {
+                const host = document.querySelector('.hero-orb'), api = BetaSignatureOrb;
+                const proto = cpu ? CanvasRenderingContext2D.prototype : WebGLRenderingContext.prototype;
+                const key = cpu ? 'putImageData' : 'drawArrays', draw = proto[key];
+                const results = {};
+                let samples;
+                proto[key] = function(...args) {
+                    const result = draw.apply(this, args);
+                    if (this.canvas.parentNode !== host) return result;
+                    const size = this.canvas.width, pixels = cpu ? args[0].data : new Uint8Array(size*size*4);
+                    if (!cpu) this.readPixels(0,0,size,size,this.RGBA,this.UNSIGNED_BYTE,pixels);
+                    let hash = 0, lit = 0;
+                    for(let i=0;i<pixels.length;i+=16) {
+                        if(pixels[i+3]>100 && pixels[i]+pixels[i+1]+pixels[i+2]>120) lit++;
+                        hash = (hash*31+pixels[i]*7+pixels[i+1]*5+pixels[i+2])|0;
+                    }
+                    samples.push([hash,lit,pixels[3]]);
+                    return result;
+                };
+                try {
+                    for (const k of kinds) {
+                        samples = [];
+                        api.mount(host,k,'',cpu);
+                        if (!cpu && host.dataset.orbRenderer !== 'webgl') return {failed:k};
+                        for (let i=0;i<120 && samples.length<5;i++) await new Promise(requestAnimationFrame);
+                        results[k] = samples.slice(-3);
+                    }
+                } finally {
+                    proto[key] = draw;
+                    api.mount(host,'original','');
+                }
+                return results;
+            }""", [kinds, cpu])
+            self.assertNotIn('failed', results)
+            self.assertEqual(len(results), len(kinds))
+            for kind, samples in results.items():
+                with self.subTest(kind=kind, cpu=cpu):
+                    self.assertGreater(len({s[0] for s in samples}), 1)
+                    self.assertTrue(all(lit > 100 and corner == 0 for _, lit, corner in samples))
+            self.assertEqual(len({frames[-1][0] for frames in results.values()}), len(kinds))

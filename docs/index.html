@@ -454,7 +454,13 @@ html[data-id-icons=thin] .id-stage-nav svg{stroke-width:1.2}html[data-id-icons=s
 /* BETA mobile UX — live controls, safe content bounds, navigation capsule */
 .theme-image::before{inset:0;background-size:cover;background-position:center;scale:1.24}.theme-card{overflow:hidden;transition:border-color .22s,box-shadow .22s}.theme-card .theme-image{isolation:isolate}.theme-card strong,.theme-card small{overflow-wrap:anywhere}.id-import{padding:18px!important;overflow-wrap:anywhere}.id-import h3{margin-inline:0}.id-import button{max-width:100%;white-space:normal}.id-edit-profile{display:inline-flex!important;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:10px 18px;max-width:100%;white-space:normal}.id-edit-profile svg{flex:none;width:20px;height:20px}.ux-stats{padding:16px}.ux-choices{display:flex;flex-wrap:wrap;gap:8px;max-width:100%}.ux-choices button{min-height:42px;padding:8px 12px}.ux-choices button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 1px 5px #cde3ff35}.ux-filter{display:flex;gap:10px;margin:18px 0;flex-wrap:wrap}.ux-filter label{flex:1;min-width:120px;display:grid;gap:6px;color:var(--muted)}.ux-filter select{width:100%;min-height:44px;color:var(--text);background:var(--id-glass-base);border:1px solid var(--id-rim);border-radius:14px;padding:8px}.grid-songs:has(>.track-row){display:flex;flex-direction:column;gap:5px}.grid-songs .song-card{min-width:0}html[data-ux-layout=large] .grid-songs{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-ux-layout=horizontal] .grid-songs:not(:has(>.track-row)){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(124px,38%);grid-template-columns:none;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:8px}html[data-ux-layout=horizontal] .grid-songs .song-card{scroll-snap-align:start}.hero-orb-wrap{--ux-sphere:radial-gradient(circle at 30% 23%,#eff9ff,#8ca1b4 12%,#202e41 30%,#05070a 48%,#8796a7 64%,#182333 82%,#020308)}html[data-ux-orb=mercury] .hero-orb-wrap{--ux-sphere:radial-gradient(ellipse at 29% 21%,white,#a5b4c1 12%,#151f2c 35%,#000 49%,#b4c2d0 65%,#0b1420 84%)}html[data-ux-orb=obsidian] .hero-orb-wrap{--ux-sphere:radial-gradient(ellipse at 30% 20%,#b7b7dc,#222333 18%,#05060c 42%,#655580 65%,#040508 85%)}html[data-ux-orb=crystal] .hero-orb-wrap{--ux-sphere:radial-gradient(circle at 28% 22%,#fff,#a2d8ff 12%,#2d4d70 26%,#122840 52%,#9ddaff 72%,#142b42 90%)}html[data-ux-orb=nebula] .hero-orb-wrap{--ux-sphere:radial-gradient(circle at 30% 25%,#ffe4ff,#7953b9 18%,#15133b 40%,#2875a8 66%,#060814 88%)}html[data-ux-orb=aurora] .hero-orb-wrap{--ux-sphere:radial-gradient(circle at 28% 19%,#fff4d6,#d7a550 15%,#352018 35%,#100c0a 48%,#a56b26 70%,#1d130b 90%)}html:not([data-ux-orb=original]) .hero-orb{inset:7% 18%;border-radius:50%;aspect-ratio:1;background:var(--ux-sphere);box-shadow:inset 0 1px 8px #ffffff77,inset -12px -18px 26px #0009,0 0 25px #a0c9ff22;mix-blend-mode:normal}html[data-ux-orb=custom] .hero-orb{background:var(--ux-orb-photo) center/cover no-repeat}.bottom-nav .id-nav-light{display:block!important;z-index:0;border:1px solid rgba(var(--accent-rgb),.38);background:linear-gradient(155deg,rgba(var(--accent-rgb),.23),rgba(var(--accent-rgb),.06));box-shadow:inset 0 1px 3px #ffffff55,0 4px 12px #0004;transition:transform max(260ms,var(--id-ms)) cubic-bezier(.22,1.25,.4,1)}.bottom-nav button{z-index:1}.bottom-nav button.active{background:transparent!important}.bottom-nav button svg{transition:filter var(--id-ms),color var(--id-ms)}@media(min-width:661px){.bottom-nav .id-nav-light{display:none!important}}@media(max-width:660px){html .main{inset:0 0 calc(var(--id-nav) + 10px + env(safe-area-inset-bottom)) 0;padding-bottom:16px}html:has(#player:not([style*="display: none"])) .main{bottom:calc(var(--id-nav) + 77px + env(safe-area-inset-bottom))}html[data-ux-layout=compact] .grid-songs{grid-template-columns:repeat(3,minmax(0,1fr))}.id-import{padding:16px!important}.ux-choices{justify-content:flex-start}}@media(prefers-reduced-motion:reduce){.bottom-nav .id-nav-light{transition:none!important}}html[data-id-motion=off] .bottom-nav .id-nav-light{transition:none!important}
 .hero-orb[data-orb-renderer="webgl"],.id-stage-orb[data-orb-renderer="webgl"]{background:none!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important;animation:none!important;mix-blend-mode:normal}.hero-orb .sig-orb-canvas,.id-stage-orb .sig-orb-canvas{display:block;width:100%;height:100%;object-fit:contain}
-</style><link rel="stylesheet" href="signature.css?v=fe3491a4d942e532"></head><body>
+</style><link rel="stylesheet" href="signature.css?v=fe3491a4d942e532"><style>
+.orb-families{display:grid;gap:14px;min-width:0}
+.orb-family{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(44px,100%),1fr));gap:7px;min-width:0}
+.orb-family strong{grid-column:1/-1;overflow-wrap:anywhere}
+html .orb-family button{min-width:0;min-height:44px;padding:6px;justify-content:center}
+html .orb-family button[aria-pressed=true]{background:var(--sig-active);border-color:var(--sig-light);box-shadow:inset 0 1px 3px #e3f3ff70,0 0 12px rgba(var(--accent-rgb),.13)}
+</style></head><body>
 <div id="app">
  <aside id="sidebar" class="sidebar" aria-label="Навигация"></aside>
  <main id="main" class="main"></main>
@@ -466,7 +472,7 @@ html[data-id-icons=thin] .id-stage-nav svg{stroke-width:1.2}html[data-id-icons=s
 <dialog id="id-choice-sheet" aria-labelledby="id-choice-title"></dialog><div id="trackmenu" class="menu"></div><div id="dialogroot" class="dialog-backdrop"></div><div id="toast" class="toast" role="status" aria-live="polite"></div>
 <input type="file" id="id-avatar-file" accept="image/*" hidden><input type="file" id="id-cover-file" accept="image/*" hidden><input type="file" id="wallpaperinput" accept="image/*" hidden><input type="file" id="fileinput" accept="audio/*,.mp3,.flac,.wav,.m4a,.ogg,.aac,.opus" multiple hidden><input type="file" id="lrcinput" accept=".lrc,.txt,text/plain" hidden>
 <audio id="audioRemote" preload="metadata" playsinline></audio><audio id="audioLocal" preload="metadata" playsinline></audio>
-<script src="signature-orb.js?v=aff9b67d26c2e71c"></script><script>
+<script src="signature-orb.js?v=e236acb73507dd6b"></script><script>
 (()=>{'use strict';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const icons={profile:'<circle cx="12" cy="8" r="3.7"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/>',
@@ -911,12 +917,26 @@ idGroup('Движение',idLine('Длительность','Скорость �
 
 const uxKey='beta.ux.v1';
 // Keep the stored renderer IDs and the original Classic artwork intact.
-const orbOptions=[['signature','Signature 1'],['aurora','Signature 2'],['original','Classic'],['mercury','Mercury'],['obsidian','Obsidian 1'],['obsidian2','Obsidian 2'],['obsidian3','Obsidian 3'],['obsidian4','Obsidian 4'],['crystal','Crystal'],['nebula','Nebula']];
+// Stored IDs are stable. Aurora is Signature 2, not a Vortex preset.
+const orbFamilies=[
+ ['Signature',['signature','aurora']],
+ ['Obsidian',['obsidian','obsidian2','obsidian3','obsidian4']],
+ ['Mercury',['mercury','mercury2','mercury3','mercury4']],
+ ['Crystal',['crystal','crystal2','crystal3','crystal4']],
+ ['Vortex',['vortex','vortex2','vortex3','vortex4']],
+ ['Pulse',['pulse','pulse2','pulse3','pulse4']],
+ ['Custom',['custom1','custom2','custom3','custom4']],
+ ['Signature Classic',['signatureClassic','auroraClassic']]
+];
+const orbOptions=orbFamilies.flatMap(([name,ids])=>ids.map((id,i)=>[id,name+' '+(i+1)]))
+ .concat([['original','Classic'],['nebula','Nebula']]);
+const orbMappings=[['sphere','Сфера'],['wide','Широко'],['mirror','Зеркально']];
 const layoutOptions=[['large','Крупные'],['compact','Компактные'],['list','Список'],['horizontal','В ряд']];
 const validOrb=id=>orbOptions.some(([value])=>id===value)||(id==='custom'&&!!ux.orbPhoto);
 const validLayout=id=>layoutOptions.some(([value])=>id===value);
 let ux={orb:'original',orbPhoto:'',layout:'compact',use:0,listen:0,...readJSON(uxKey,{})},uxFilterGenre='',uxFilterMood='',uxCatalogRows=[],uxCatalogLoading=false,uxCatalogToken=0;
 if(typeof ux.orbPhoto!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(ux.orbPhoto))ux.orbPhoto='';
+if(!orbMappings.some(([id])=>id===ux.orbUv))ux.orbUv='sphere';
 if(!validOrb(ux.orb))ux.orb='original';
 if(!validLayout(ux.layout))ux.layout='compact';
 for(const key of ['use','listen'])if(!Number.isFinite(ux[key])||ux[key]<0)ux[key]=0;
@@ -930,8 +950,25 @@ function uxChoose(update,remember=true){
 }
 function uxApply(){const r=document.documentElement;r.dataset.uxOrb=ux.orb;r.dataset.uxLayout=ux.layout;idPhotoStyle.sheet.cssRules[1].style.setProperty('--ux-orb-photo',/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(ux.orbPhoto||'')?'url("'+ux.orbPhoto+'")':'none')}
 function uxSongMarkup(rows){return ux.layout==='list'?rows.map((t,i)=>trackRow(t,i)).join(''):rows.map(songCard).join('')}
-function uxChoices(kind,values){return '<div class="ux-choices">'+values.map(([k,n])=>'<button type="button" class="secondary" data-action="ux-choice" data-kind="'+kind+'" data-value="'+k+'"'+(kind==='orb'&&['signature','aurora','original'].includes(k)?' title="'+({signature:'Signature 3D',aurora:'Aurora',original:'Signature Classic'})[k]+'"':'')+' aria-pressed="'+(ux[kind]===k)+'">'+n+'</button>').join('')+'</div>'}
-function uxOptions(){return idGroup('Материал сферы',idLine('Сфера «Твой мир»','Меняет только сферу на главной. Можно выбрать своё фото.',uxChoices('orb',ux.orbPhoto?[...orbOptions,['custom','Custom']]:orbOptions)+'<button class="secondary" data-action="ux-orb-upload">'+I('upload')+(ux.orbPhoto?' Заменить фото':' Custom · своё фото')+'</button>')+idLine('Расположение музыки','Выбери вид рекомендаций.',uxChoices('layout',layoutOptions)),'home')}
+function uxButton(kind,key,label,accessible=label){
+ return '<button type="button" class="secondary" data-action="ux-choice" data-kind="'+kind+'" data-value="'+key+'" aria-label="'+accessible+'" aria-pressed="'+(ux[kind]===key)+'">'+label+'</button>'
+}
+function uxChoices(kind,values){
+ return '<div class="ux-choices">'+values.map(([key,label])=>uxButton(kind,key,label)).join('')+'</div>'
+}
+function uxOptions(){
+ const familyRows=orbFamilies.map(([name,ids])=>
+  '<div class="orb-family" role="group" aria-label="'+name+'"><strong>'+name+'</strong>'+
+  ids.map((id,i)=>uxButton('orb',id,i+1,name+' '+(i+1))).join('')+'</div>').join('');
+ const other=[['original','Classic'],['nebula','Nebula']];
+ if(ux.orbPhoto)other.push(['custom','Моё фото']);
+ const materials='<div class="orb-families">'+familyRows+'</div>'+uxChoices('orb',other)+
+  '<button type="button" class="secondary" data-action="ux-orb-upload">'+I('upload')+(ux.orbPhoto?' Заменить фото':' Custom · своё фото')+'</button>';
+ return idGroup('Материал сферы',
+  idLine('Сфера «Твой мир»','Выбери номер варианта. Custom 3 показывает пример пейзажа. Твоё фото хранится отдельно.',materials)+
+  idLine('Проекция фото · UV','Для Custom 3 и своего фото.',uxChoices('orbUv',orbMappings))+
+  idLine('Расположение музыки','Выбери вид рекомендаций.',uxChoices('layout',layoutOptions)),'home')
+}
 function uxTime(s){return Math.floor(s/3600)+' ч '+Math.floor(s%3600/60)+' мин'}
 let uxTick=performance.now();setInterval(()=>{const now=performance.now(),delta=Math.min(5,(now-uxTick)/1000);uxTick=now;if(document.visibilityState==='visible')ux.use+=delta;if(state.playing&&!activeAudio.paused&&!activeAudio.ended)ux.listen+=delta;uxSave();const a=document.querySelector('[data-ux-use]'),b=document.querySelector('[data-ux-listen]');if(a)a.textContent=uxTime(ux.use);if(b)b.textContent=uxTime(ux.listen)},5000);
 window.addEventListener('pagehide',uxSave);
@@ -1030,6 +1067,7 @@ function idMountStudio(panel){
  const orb=attachOrb(panel.querySelector('.id-stage-orb'));
  if(!orb)return;
  if(ux.orb!=='original')orb.dataset.previewMaterial=ux.orb;
+ orb.dataset.orbUv=ux.orbUv;
  window.BetaSignatureOrb?.mount(orb,ux.orb,ux.orbPhoto)
 }
 function idPreparePanel(panel,tab){
@@ -1047,7 +1085,7 @@ function renderPage(){
   if(profileTab==='personal')idMountStudio(panel);
   idWarmTabs();
  }
- el.scrollTop=state.view==='settings'&&prevView==='settings'&&profileTab===prevTab?y:0;if(state.view==='search')renderSearchResults();if(state.view==='discover')idPrepareControls(el);if(state.view==='home'){attachOrb(el.querySelector('.hero-orb'));window.BetaSignatureOrb?.mount(el.querySelector('.hero-orb'),ux.orb,ux.orbPhoto)}idAnimatePage(el,state.view,prevView);idLastView=state.view;idLastTab=profileTab;if(state.view==='home'&&!state.discover.length&&!state.discoverLoading)loadDiscover();}
+ el.scrollTop=state.view==='settings'&&prevView==='settings'&&profileTab===prevTab?y:0;if(state.view==='search')renderSearchResults();if(state.view==='discover')idPrepareControls(el);if(state.view==='home'){attachOrb(el.querySelector('.hero-orb')).dataset.orbUv=ux.orbUv;window.BetaSignatureOrb?.mount(el.querySelector('.hero-orb'),ux.orb,ux.orbPhoto)}idAnimatePage(el,state.view,prevView);idLastView=state.view;idLastTab=profileTab;if(state.view==='home'&&!state.discover.length&&!state.discoverLoading)loadDiscover();}
 function setView(view){if(view!=='flow'&&view!=='discover'&&!navItems.some(x=>x[0]===view))return;if(view==='discover'&&state.view!=='discover'){uxFilterMood=state.mood||'';uxFilterGenre='';uxCatalogRows=[];uxLoadCatalog()}state.view=view;state.collection=null;if(view==='library'&&state.tab==='collection')state.tab='all';closeMenu();renderPage();}
 function refreshActiveTracks(){const container=state.view==='search'?'#search-results':null;if(container){renderSearchResults();return}
  if(state.view==='settings'&&profileTab==='profile'){
@@ -1144,12 +1182,14 @@ function playlistDialog(t){if(!state.playlists.length){openDialog('Новый п
 async function deleteLocal(t){if(!t||t.source!=='local')return;const was=state.current?.id===t.id;if(was){++state.playToken;audioLocal.pause();state.current=null;state.playing=false;killObject()}await dbDel(t.id);known.delete(t.id);localFiles.delete(t.id);state.liked.delete(t.id);state.queue=state.queue.filter(x=>x.id!==t.id);state.playlists.forEach(p=>p.ids=p.ids.filter(id=>id!==t.id));state.pos=-1;saveSoon();renderAll();toast('Файл удалён только из Beta');}
 document.addEventListener('click',async ev=>{const btn=ev.target.closest('[data-action]');if(!btn){if(!ev.target.closest('#trackmenu'))closeMenu();return}ev.preventDefault();ev.stopPropagation();const action=btn.dataset.action,id=btn.dataset.id,t=known.get(id),ix=Number(btn.dataset.index);
  switch(action){
- case 'ux-choice':{const k=btn.dataset.kind,v=btn.dataset.value;if((k==='orb'&&validOrb(v))||(k==='layout'&&validLayout(v))){if(!uxChoose({[k]:v}))break;
- for(const choice of btn.closest('.ux-choices').children)choice.setAttribute('aria-pressed',String(choice===btn));
- if(k==='orb'){
+ case 'ux-choice':{const k=btn.dataset.kind,v=btn.dataset.value;if((k==='orb'&&validOrb(v))||(k==='orbUv'&&orbMappings.some(([id])=>id===v))||(k==='layout'&&validLayout(v))){if(!uxChoose({[k]:v}))break;
+ const group=btn.closest('.setting-group');
+ for(const choice of group.querySelectorAll('[data-action=ux-choice][data-kind="'+k+'"]'))choice.setAttribute('aria-pressed',String(choice===btn));
+ if(k==='orb'||(k==='orbUv'&&['custom','custom3'].includes(ux.orb))){
   const orb=$('#main .id-stage-orb');
-  if(v==='original')delete orb.dataset.previewMaterial;else orb.dataset.previewMaterial=v;
-  window.BetaSignatureOrb?.mount(orb,v,ux.orbPhoto);idRevealOrb()
+  orb.dataset.orbUv=ux.orbUv;
+  if(ux.orb==='original')delete orb.dataset.previewMaterial;else orb.dataset.previewMaterial=ux.orb;
+  window.BetaSignatureOrb?.mount(orb,ux.orb,ux.orbPhoto);idRevealOrb()
  }}break;}
  case 'ux-orb-upload':uxUpload();break;
  case 'ux-retry-discover':uxLoadCatalog();renderPage();break;
