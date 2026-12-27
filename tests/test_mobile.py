@@ -313,7 +313,7 @@ class MobilePreview(unittest.TestCase):
         f = self.f
         samples = f.evaluate("""async()=>{
           const host=document.querySelector('.hero-orb'),rows=[];
-          for(const kind of ['mercury','obsidian','obsidian2']){
+          for(const kind of ['mercury','obsidian','obsidian2','obsidian3','obsidian4']){
             BetaSignatureOrb.mount(host,kind);
             const c=host.querySelector('canvas'),s=c.width;
             await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
@@ -331,7 +331,7 @@ class MobilePreview(unittest.TestCase):
         }""")
         self.assertTrue(all(s['mode']=='cpu-fallback' and s['solid']>100 for s in samples))
         self.assertGreater(samples[0]['holes'], 100)
-        self.assertNotEqual(samples[1]['hash'], samples[2]['hash'])
+        self.assertEqual(len({s['hash'] for s in samples[1:]}), 4)
         for stone in samples[1:]:
             self.assertGreater(stone['warm'], 0)
             self.assertLess(stone['holes'], 40)
@@ -416,7 +416,7 @@ class MobilePreview(unittest.TestCase):
         expect(custom).to_have_attribute('aria-pressed', 'true')
         photo = f.evaluate("JSON.parse(localStorage['beta.ux.v1']).orbPhoto")
         self.assertTrue(photo.startswith('data:image/jpeg'))
-        for kind in ('signature', 'aurora', 'obsidian', 'obsidian2', 'crystal', 'original', 'custom'):
+        for kind in ('signature', 'aurora', 'obsidian', 'obsidian2', 'obsidian3', 'obsidian4', 'crystal', 'original', 'custom'):
             b = f.locator(f'[data-kind=orb][data-value={kind}]')
             b.click()
             expect(b).to_have_attribute('aria-pressed', 'true')
@@ -571,20 +571,33 @@ class MobilePreview(unittest.TestCase):
         f.locator('.id-studio-top [data-action=id-undo]').click()
         self.assertEqual(f.evaluate("localStorage['beta.signature.wallpaper']"), photo)
         expect(f.locator('.id-wall-sample')).to_be_visible()
-        self.assertTrue(f.locator('.id-wall-sample').evaluate(
-            "e=>getComputedStyle(e).backgroundImage.includes(localStorage['beta.signature.wallpaper'])"))
+        def assert_photo(frame, sample=False):
+            actual=frame.evaluate("""async sample=>{
+                const style=sample?getComputedStyle(document.querySelector('.id-wall-sample')):
+                    getComputedStyle(document.body,'::before');
+                const url=style.backgroundImage.split('url("').pop().split('")')[0];
+                const blob=await (await fetch(url)).blob();
+                const reader=new FileReader();
+                return new Promise((resolve,reject)=>{
+                    reader.onload=()=>resolve(reader.result);reader.onerror=reject;
+                    reader.readAsDataURL(blob)
+                })
+            }""",sample)
+            self.assertTrue(actual==photo, 'Rendered wallpaper differs from the saved JPEG')
+        assert_photo(f,True)
         self.open()
         for width,height in ((320,568),(430,890),(850,390)):
             self.page.set_viewport_size({'width':width,'height':height})
             for view in ('home','search','library','settings'):
                 self.f.locator(f'[data-action=nav][data-view={view}]:visible').first.click()
                 self.f.wait_for_function("v=>window.__betaPlayerDebug().view===v",arg=view)
-                self.assertTrue(self.f.evaluate("""photo=>{
+                assert_photo(self.f)
+                self.assertTrue(self.f.evaluate("""()=>{
                     const s=getComputedStyle(document.body,'::before');
-                    return s.backgroundImage.includes(photo)&&s.position==='fixed'&&
+                    return s.position==='fixed'&&
                       s.backgroundSize.endsWith('cover')&&s.backgroundRepeat.endsWith('no-repeat')&&
                       [s.left,s.right,s.top,s.bottom].every(v=>v==='0px')
-                }""",photo),(width,view))
+                }"""),(width,view))
 
     def test_identity_glass_migration_and_appearance_undo(self):
         self.page.emulate_media(reduced_motion='reduce')
@@ -704,3 +717,112 @@ class MobilePreview(unittest.TestCase):
         undo.click()
         expect(picker).to_have_value(initial)
         self.assertEqual(f.evaluate("JSON.parse(localStorage['beta.player.settings']).accent"),initial)
+
+    def test_spring_600_horizontal_geometry_and_reversal(self):
+        self.page.add_init_script("""if(location.pathname.endsWith('/docs/index.html'))
+          localStorage['beta.player.settings']=JSON.stringify({motion:true,idEase:'spring',idDuration:600,idScale:125})""")
+        self.open()
+        self.nav('settings')
+        result=self.f.locator('.id-tabs').evaluate("""async bar=>{
+          const frame=()=>new Promise(r=>requestAnimationFrame(r));
+          const touch=(type,x)=>{
+            const t={identifier:4,clientX:x,clientY:145},e=new Event('touch'+type,{bubbles:true,cancelable:true});
+            Object.assign(e,{touches:type==='end'||type==='cancel'?[]:[t],changedTouches:[t]});
+            bar.dispatchEvent(e)
+          };
+          const main=bar.parentNode, top=bar.getBoundingClientRect().bottom;
+          const gaps=[],movement=[],timing=[];
+          const check=()=>{
+            gaps.push(bar.getBoundingClientRect().bottom-top+22);
+            for(const n of main.querySelectorAll('.id-tab-panel')){
+              gaps.push(n.firstElementChild.getBoundingClientRect().top-top);
+            }
+          };
+          const sample=async ms=>{
+            const start=performance.now();
+            do{await frame();check()}while(performance.now()-start<ms)
+          };
+          const drag=async(x,dx,stop='end')=>{
+            touch('start',x);
+            const node=main.querySelector('.id-tab-panel:not([inert])');
+            const start=node.getBoundingClientRect().left;
+            for(const step of [.25,.55,1]){
+              touch('move',x+dx*step);await frame();check()
+            }
+            movement.push(node.getBoundingClientRect().left-start);
+            touch(stop,x+dx);check();
+            for(const a of node.getAnimations())timing.push(a.effect.getTiming().duration);
+          };
+          await sample(680);
+          await drag(255,-132);await sample(100);
+          const studio=main.querySelector('.id-studio');
+          await drag(54,132);await sample(680);
+          await drag(230,-66,'cancel');await sample(680);
+          bar.querySelector('[data-tab=personal]').click();await sample(680);
+          const reused=!!studio&&studio===main.querySelector('.id-studio');
+          await drag(54,132);await sample(680);
+          // Grab the incoming panel early, continuing in the same direction.
+          bar.querySelector('[data-tab=personal]').click();
+          const panel=main.querySelector('.id-tab-panel:not([inert])');
+          for(const a of panel.getAnimations()){a.pause();a.currentTime=45}
+          await frame();
+          const x=panel.getBoundingClientRect().left;
+          touch('start',240);touch('move',216);check();
+          const continued=panel.getBoundingClientRect().left-x;
+          touch('cancel',216);await sample(680);
+          bar.querySelector('[data-tab=profile]').click();await sample(680);
+          return {count:gaps.length,min:Math.min(...gaps),max:Math.max(...gaps),movement,timing,continued,reused}
+        }""")
+        self.assertTrue(result['reused'])
+        self.assertAlmostEqual(result['continued'],-24,delta=2,msg=result)
+        self.assertGreater(result['count'],45)
+        self.assertAlmostEqual(result['min'],22,delta=1,msg=result)
+        self.assertAlmostEqual(result['max'],22,delta=1,msg=result)
+        self.assertGreaterEqual(len(result['timing']),4)
+        self.assertEqual(set(result['timing']),{600})
+        for actual,expected in zip(result['movement'],[-132,132,-66,132]):
+            self.assertAlmostEqual(actual,expected,delta=3,msg=result)
+        expect(self.f.locator('.id-tabs .active')).to_have_attribute('data-tab','profile')
+
+    def test_repeated_live_drags_with_wallpaper(self):
+        self.open()
+        f=self.f
+        f.locator('#wallpaperinput').set_input_files(ROOT/'docs/clear-liquid-hd(3).webp')
+        f.wait_for_function("document.documentElement.classList.contains('has-wallpaper')")
+        self.studio('material')
+        for key,category,prop in [('idGlass','material','--id-glass'),('idScale','type','--id-font')]:
+            f.locator(f'[data-category={category}]').click()
+            control=f.locator(f'[data-id-setting={key}]')
+            rail=control.locator('..').locator('.id-rail')
+            rail.evaluate("r=>r.scrollIntoView({block:'center',behavior:'instant'})")
+            lo,hi=control.evaluate('r=>[+r.min,+r.max]')
+            for a,b in [(.05,.9),(.68,.1),(.37,.77),(.98,.4)]:
+                box=rail.bounding_box()
+                x,y=box['x'],box['y']+2
+                def move(k):
+                    self.page.mouse.move(round(x+k*box['width']),y)
+                move(a)
+                self.page.mouse.down()
+                move(.54)
+                f.wait_for_function("""([prop,target])=>Math.abs(
+                    parseFloat(document.documentElement.style.getPropertyValue(prop))*100-target)<1.1""",
+                    arg=[prop,lo+.54*(hi-lo)])
+                self.assertAlmostEqual(rail.bounding_box()['y'],box['y'],delta=1.5)
+                move(b)
+                self.page.mouse.up()
+                target=math.floor(lo+(hi-lo)*(round(x+b*box['width'])-x)/box['width']+.5)
+                expect(control).to_have_value(str(target))
+            f.wait_for_function("([key,target])=>JSON.parse(localStorage['beta.player.settings'])[key]===target",arg=[key,target])
+            rail.evaluate("""r=>r.parentNode.addEventListener('pointerdown',e=>{
+                window.dragId=e.pointerId
+            },{once:true})""")
+            move(.16)
+            self.page.mouse.down()
+            move(.82)
+            f.wait_for_function("""([prop,target])=>Math.abs(
+                  parseFloat(document.documentElement.style.getPropertyValue(prop))*100-target)<1.1""",
+                  arg=[prop,lo+.82*(hi-lo)])
+            rail.evaluate("r=>r.parentNode.dispatchEvent(new PointerEvent('pointercancel',{pointerId:dragId}))")
+            self.page.mouse.up()
+            expect(control).to_have_value(str(target))
+            self.assertEqual(f.evaluate("p=>+document.documentElement.style.getPropertyValue(p)",prop),target/100)

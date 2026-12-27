@@ -10,6 +10,7 @@ OFFLINE_FILES = (
     'app/icons/beta-180.png', 'app/icons/beta-192.png', 'app/icons/beta-512.png',
     'app/icons/beta-maskable.png', 'docs/index.html', 'docs/signature-orb.js',
     'docs/signature.css', 'docs/clear-liquid-hd(3).webp',
+    'docs/signature-orb.png', 'docs/signature-wave.png',
 )
 
 

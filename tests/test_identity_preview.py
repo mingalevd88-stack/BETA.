@@ -365,6 +365,8 @@ class IdentityPreviewQA(unittest.TestCase):
 
     def test_profile_indicator_moves_before_touch_release(self):
         p=self.page
+        # This case starts at the centre tab. Mid-animation grabs are tested separately.
+        expect(p.locator('.id-swipe-outgoing')).to_have_count(0)
         p.emulate_media(reduced_motion='no-preference')
         p.locator('#main').evaluate("""el=>{
             const target=el.querySelector('.id-tabs');
@@ -548,7 +550,7 @@ class IdentityPreviewQA(unittest.TestCase):
             };
             try{
                 const values={};
-                for(const kind of ['mercury','obsidian']){
+                for(const kind of ['mercury','obsidian','obsidian2','obsidian3','obsidian4']){
                     sample=null;window.BetaSignatureOrb.mount(host,kind,'');
                     if(host.dataset.orbRenderer!=='webgl')return null;
                     for(let i=0;i<120&&sample===null;i++)await new Promise(r=>requestAnimationFrame(r));
@@ -560,8 +562,9 @@ class IdentityPreviewQA(unittest.TestCase):
         if result is None:
             self.skipTest('WebGL unavailable')
         self.assertIsNotNone(result['mercury'])
-        self.assertIsNotNone(result['obsidian'])
-        self.assertGreater(result['mercury'],result['obsidian']+35)
+        for kind in ('obsidian','obsidian2','obsidian3','obsidian4'):
+            self.assertIsNotNone(result[kind])
+            self.assertGreater(result['mercury'],result[kind]+35)
 
     def test_custom_cpu_fallback_preserves_full_photo_uv(self):
         p=self.page

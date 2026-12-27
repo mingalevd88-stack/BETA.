@@ -76,7 +76,7 @@
 
  // A shared triangle surface for the animated materials. The CPU path uses
  // the same positions and depth test, so holes aren't painted-on shadows.
- const meshKinds=new Set(['mercury','obsidian','obsidian2']);
+ const meshKinds=new Set(['mercury','obsidian','obsidian2','obsidian3','obsidian4']);
  const tau=2*Math.PI;
  const {sin,cos,sqrt,abs,max,min}=Math;
  function surface(rows,cols){
@@ -107,47 +107,84 @@
   return {point,finish,triangles};
  }
 
- // Chisel overlapping, asymmetrical scoops into the sphere once. Each cut
- // has its own direction, aspect, tilt and depth. Only a few lower edges catch warm light.
- function glassMesh(fine){
-  const rows=76,cols=128,mesh=surface(rows,cols);
-  let seed=147;
+ // Obsidian. Clip the tangent plane at each seed against every other
+ // bisector, then project the shared polygon boundaries back onto the sphere.
+ // The top, broken lip and recessed hot seam use separate vertex normals.
+ const glassData=new Map();
+ const stones={
+  obsidian: [13,69,1.41, .115,-.635,.135],
+  obsidian2:[31,69,1.95,.01,-.54,.12],
+  obsidian3:[20,69,.46,-.18,-.72,.24],
+  obsidian4:[33,69,1.87,.145,-.385,.30]
+ };
+ function glassMesh(kind){
+  if(glassData.has(kind))return glassData.get(kind);
+  let [seed,count,power,hx,hy,spread]=stones[kind];
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  const count=fine?126:52,cuts=[];
-  for(let i=0;i<count;i++){
-   const h=2*(i+.5)/count-1,a=i*2.39996+rand()*.42,k=sqrt(1-h*h);
-   const radius=(fine?.16:.26)*(.63+rand()*.91),angle=rand()*tau;
-   cuts.push({x:sin(a)*k,y:h,z:cos(a)*k,ux:cos(a),uz:-sin(a),
-    vx:-h*sin(a),vy:k,vz:-h*cos(a),ca:cos(angle),sa:sin(angle),
-    inv:1/radius,aspect:.55+rand()*.55,depth:radius*(.21+rand()*.42),
-    tilt:rand()-.5,heat:h<-.12&&rand()<.38?1:0});
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const add=(a,b,t)=>[a[0]+b[0]*t,a[1]+b[1]*t,a[2]+b[2]*t];
+  const norm=a=>{const r=1/sqrt(dot(a,a));return [a[0]*r,a[1]*r,a[2]*r]};
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const lerp=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];
+  const sites=[],data=[];
+  for(let i=0;sites.length<count&&i<1500;i++){
+   const y=2*rand()-1,a=tau*rand(),k=sqrt(1-y*y),p=[cos(a)*k,y,sin(a)*k];
+   if(sites.every(c=>dot(c,p)<.972))sites.push(p);
   }
-  for(let j=0;j<=rows;j++){
-   const lat=(j/rows-.5)*(Math.PI-.0002);
-   for(let i=0;i<cols;i++){
-    const lon=tau*i/cols,x=cos(lat)*sin(lon),y=sin(lat),z=cos(lat)*cos(lon);
-    const warp=.025*sin(x*12+y*9+z*4)+.011*sin(23*z-16*x+19*y);
-    let dent=0,ember=0;
-    for(const c of cuts){
-     if(x*c.x+y*c.y+z*c.z<.87)continue;
-     const a=x*c.ux+z*c.uz,b=x*c.vx+y*c.vy+z*c.vz;
-     const u=(a*c.ca-b*c.sa+warp)*c.inv;
-     const v=(a*c.sa+b*c.ca-warp*.4)*c.inv/c.aspect;
-     const d=1-u*u-v*v*(1+c.tilt*u);
-     if(d<=0)continue;
-     const scoop=c.depth*d*(.93+c.tilt*u+.14*v);
-     if(scoop>dent){
-      dent=scoop;
-      ember=c.heat*max(0,1-abs(d-.22)*5)*smooth(.12,.68,-v)*smooth(.65,.12,abs(u));
-     }
+  const fire=p=>{
+   const [x,y,z]=p;
+   const hot=Math.exp(-((x-hx)**2+(y-hy)**2+(.78-z)**2*.25)/(spread*spread));
+   const vein=.5+.5*sin(13*x+3*z+sin(y*18))*cos(9*z-5*y);
+   return .018+power*(.28*vein**5+hot*(.72+1.15*vein)+.26*max(0,-y-.48)*vein);
+  };
+  const vertex=(p,r,n,h)=>[p[0]*r,p[1]*r,p[2]*r,...n,h];
+  for(const site of sites){
+   const u=norm(cross(abs(site[1])<.8?[0,1,0]:[1,0,0],site)),v=cross(site,u);
+   const point=(x,y)=>add(add(site,u,x),v,y);
+   let poly=[point(-2,-2),point(2,-2),point(2,2),point(-2,2)];
+   for(const other of sites){
+    if(other===site)continue;
+    const plane=add(site,other,-1),clipped=[];
+    let a=poly[poly.length-1],da=dot(a,plane);
+    for(const b of poly){
+     const db=dot(b,plane);
+     if((da>=0)!==(db>=0))clipped.push(lerp(a,b,da/(da-db)));
+     if(db>=0)clipped.push(b);
+     a=b;da=db;
     }
-    const r=.77-dent+.009*sin(7*x-4*y)*cos(8*z+3*y);
-    mesh.point(j*cols+i,x*r,y*r,z*r,ember);
+    poly=clipped;
+   }
+   const corners=poly.map(norm),border=[];
+   for(let j=0;j<corners.length;j++){
+    const a=corners[j],b=corners[(j+1)%corners.length];
+    const pieces=Math.ceil(sqrt(max(0,2-2*dot(a,b)))/.082);
+    for(let k=0;k<pieces;k++){
+     const q=norm(lerp(a,b,k/pieces)),[x,y,z]=q;
+     border.push(norm([x+.016*sin(22*y+13*z)+.004*sin(87*y),y+.017*sin(24*x-11*z),z+.012*sin(21*y-24*x)]));
+    }
+   }
+   const tilt=norm(add(add(site,u,.31*(rand()-.5)),v,.29*(rand()-.5)));
+   const r=.747+.018*rand(),bend=.26+.35*rand(),center=vertex(site,r,tilt,kind==='obsidian4'?fire(site)**2*.018:0);
+   const rings=border.map(p=>{
+    const dist=sqrt(max(.002,2-2*dot(p,site))),cut=(.006+.02*rand())/dist;
+    const edge=norm(lerp(p,site,cut)),mid=norm(lerp(p,site,.52));
+    const n=norm(lerp(tilt,edge,bend)),bevel=norm(add(n,add(p,site,-1),(.51+.65*rand())/dist));
+    const radius=min(.784,r+.33*(1-dot(p,tilt))),heat=fire(p);
+    return [center,vertex(mid,mix(r,radius,.23),norm(lerp(tilt,mid,bend)),fire(mid)**2*.045),
+     vertex(edge,radius,n,heat*heat*.125),vertex(edge,radius,bevel,heat*.065),
+     vertex(norm(lerp(p,site,cut*.38)),radius-.005,bevel,heat*1.14),
+     vertex(p,.702,p,heat*1.6)];
+   });
+   for(let j=0;j<rings.length;j++){
+    const a=rings[j],b=rings[(j+1)%rings.length];
+    data.push(...center,...a[1],...b[1]);
+    for(const k of [1,3,4])data.push(...a[k],...a[k+1],...b[k+1],...a[k],...b[k+1],...b[k]);
    }
   }
-  return mesh.finish();
+  const result=new Float32Array(data);
+  glassData.set(kind,result);
+  return result;
  }
-
  // Open ribbons trace different arcs through the volume. The section twists,
  // swells and tapers to a rounded end. Small free drops follow separate paths.
  function liquidMesh(){
@@ -213,7 +250,7 @@
   precision highp float;
   varying vec3 N;
   varying float warmth;
-  uniform bool liquid;
+  uniform bool liquid,ember;
   float card(float x,float edge,float blur){return 1.-smoothstep(edge,edge+blur,abs(x));}
   void main(){
    vec3 n=normalize(N);
@@ -233,15 +270,27 @@
     bounce-=.37*card(d.x+.18*d.y-.25,.07,.17)*smoothstep(.0,.45,d.z);
     color=vec3(.94,.97,1.)*max(.035,bounce)+light+.27*rim;
    }else{
-    float gloss=(.36+.56*rim)*light+.065*sky+.10*rim;
-    color=vec3(.012,.017,.024)+vec3(.84,.92,1.)*gloss+vec3(.95,.39,.11)*warmth;
+    // A dark studio with two cold softboxes and narrow strips. Reflected
+    // directions rotate with each plate, while the embers stay in its seam.
+    float cap=card(d.y-.77+.18*d.x,.19,.105)*smoothstep(-.5,.36,d.z);
+    float strip=card(d.y-.94-.19*d.x,.018,.035)*smoothstep(-.58,.05,d.z);
+    float side=card(d.x+.84-.16*d.y,.022,.032)*smoothstep(.05,.45,d.y);
+    float glint=card(d.y-.63-.36*d.x,.012,.023)*smoothstep(-.15,.45,d.x);
+    float gloss=.68*glint+.019+.054*rim+.021*sky+.24*cap+.71*strip+.65*side;
+    gloss+=.18*light*smoothstep(.0,.82,d.y)+.53*rim*sky;
+    gloss+=.38*card(d.z+.97,.008,.019)*smoothstep(-.72,.95,n.y);
+    gloss+=1.1*card(n.z-.33,.009,.032)*smoothstep(-.3,.76,n.y)+.043*floorLight;
+    gloss+=.21*card(d.z+.86,.013,.082)*smoothstep(-.9,.56,n.y)+.165*card(d.z+.52,.02,.085)*smoothstep(-1.,.5,n.y);
+    gloss*=1.-smoothstep(.015,.28,warmth);
+    if(ember)gloss=gloss*(.32+.62*rim)+.022;
+    color=vec3(.77,.83,1.)*gloss+vec3(1.45*warmth,.22*warmth*warmth,.065*warmth);
    }
    gl_FragColor=vec4(color,1.);
   }`;
 
  function prepareMesh(gl,program,kind){
   const liquid=kind==='mercury',flow=liquid?liquidMesh():null;
-  const stone=liquid?null:glassMesh(kind==='obsidian2');
+  const stone=liquid?null:glassMesh(kind);
   const count=stone?.length/7;
   if(stone)gl.bufferData(gl.ARRAY_BUFFER,stone,gl.STATIC_DRAW);
   gl.enable(gl.DEPTH_TEST);
@@ -252,6 +301,7 @@
   }
   const angle=gl.getUniformLocation(program,'angle');
   gl.uniform1i(gl.getUniformLocation(program,'liquid'),+liquid);
+  if(stone)gl.uniform1i(gl.getUniformLocation(program,'ember'),+(kind==='obsidian4'));
   return time=>{
    const data=liquid?flow(time):null;
    if(liquid)gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
@@ -288,7 +338,7 @@
  function softwareMesh(canvas,kind){
   const rings=kind==='signature'||kind==='aurora';
   const liquid=kind==='mercury',flow=liquid?liquidMesh():null;
-  const stone=liquid?null:rings?ringMesh(kind==='signature'):glassMesh(kind==='obsidian2');
+  const stone=liquid?null:rings?ringMesh(kind==='signature'):glassMesh(kind);
   const g=canvas.getContext('2d'),size=canvas.width,scale=size/2.15;
   const frame=g.createImageData(size,size),pixels=frame.data,depth=new Float32Array(size*size);
   const tri=new Float32Array(21);
@@ -326,6 +376,21 @@
       const core=heat<-.5,gold=kind==='aurora';
       pixels[p]=m*(core?90:245);pixels[p+1]=m*(core?182:gold?190:247);pixels[p+2]=m*(gold?95:255);pixels[p+3]=255;
       continue;
+     }
+     if(!liquid){
+      const cap=smooth(.30,.19,abs(dy-.77+.18*dx))*smooth(-.5,.36,dz);
+      const strip=smooth(.053,.018,abs(dy-.94-.19*dx))*smooth(-.58,.05,dz);
+      const side=smooth(.054,.022,abs(dx+.84-.16*dy))*smooth(.05,.45,dy);
+      const sky=smooth(-.1,.85,dy);
+      const floorLight=smooth(.18,.06,abs(dy+.67-.15*dx))*smooth(-.75,.4,dz);
+      const glint=smooth(.035,.012,abs(dy-.63-.36*dx))*smooth(-.15,.45,dx);
+      let shine=(.68*glint+.019+.054*rim+.021*sky+.24*cap+.71*strip+.65*side+
+        .18*light*smooth(0,.82,dy)+.53*rim*sky+
+        .38*smooth(.027,.008,abs(dz+.97))*smooth(-.72,.95,ny*sqrt(inv))+1.1*smooth(.041,.009,abs(nz*sqrt(inv)-.33))*smooth(-.3,.76,ny*sqrt(inv))+.043*floorLight+
+        .21*smooth(.095,.013,abs(dz+.86))*smooth(-.9,.56,ny*sqrt(inv))+.165*smooth(.105,.02,abs(dz+.52))*smooth(-1,.5,ny*sqrt(inv)))*(1-smooth(.015,.28,heat));
+      if(kind==='obsidian4')shine=shine*(.32+.62*rim)+.022;
+      pixels[p]=196*shine+370*heat;pixels[p+1]=212*shine+56*heat*heat;
+      pixels[p+2]=255*shine+17*heat;pixels[p+3]=255;continue;
      }
      pixels[p]=235*m+240*heat;pixels[p+1]=246*m+99*heat;pixels[p+2]=255*m+28*heat;pixels[p+3]=255;
     }
