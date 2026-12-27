@@ -300,3 +300,15 @@ html .wallpaper-actions button{white-space:normal;max-width:100%;overflow-wrap:a
 /* The enclosing field owns the single focus indicator, including keyboard input. */
 html .search-box:focus-within{outline:2px solid #d6e0ec;outline-offset:-2px;box-shadow:none}
 html .search-box input:focus{outline:none;box-shadow:none}
+
+html .hero-orb-wrap .world-trigger{display:block;position:absolute;inset:0;margin:auto;z-index:3;height:74%;aspect-ratio:1;border-radius:50%;padding:0;background:none;box-shadow:none;border:0;pointer-events:auto}
+html .world-trigger:focus-visible{outline:2px solid #e1efff;outline-offset:3px}
+#world-summary:empty{display:none}
+.world-list{margin:20px 0;padding:16px;border:1px solid var(--id-rim);border-radius:22px;background:var(--id-glass-field);overflow-wrap:anywhere}
+.world-list h2{font-size:1.15em;margin:0 0 12px}
+.world-list h3{font-size:.94em;margin:14px 0 6px;color:var(--muted)}
+.world-list p{line-height:1.55}
+.world-list>div{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.world-list button{min-height:44px;max-width:100%;white-space:normal;height:auto}
+.world-list .world-song{display:flex;align-items:center;gap:10px;width:100%;padding:9px 0;text-align:left;background:none;border:0;color:inherit}
+.world-song svg{width:18px;flex-shrink:0}

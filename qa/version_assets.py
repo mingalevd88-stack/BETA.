@@ -1,4 +1,5 @@
 """Refresh the static preview's cache keys from the inside out."""
+import ast
 import hashlib
 import json
 from pathlib import Path
@@ -22,6 +23,14 @@ def digest(filename):
 def refresh():
     player = ROOT / 'docs/index.html'
     content = player.read_text(encoding='utf-8')
+    # Share stable title/artist evidence with the player even on a cold start.
+    scene = (ROOT / 'app/liquid.html').read_text(encoding='utf-8')
+    catalog = scene.split('const SONGS=[', 1)[1].split('].map((a,i)', 1)[0]
+    titles = [row[:2] for row in ast.literal_eval('[' + catalog + ']')]
+    encoded = json.dumps(titles, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
+    content, count = re.subn(r'^const worldTitles=.*$', lambda _: 'const worldTitles=' + encoded + ';',
+                             content, flags=re.M)
+    assert count == 1
     for asset in ('signature-orb.js', 'signature.css'):
         content, n = re.subn(re.escape(asset) + r'\?v=[^"]+', asset+'?v='+digest('docs/' + asset), content)
         assert n == 1, asset

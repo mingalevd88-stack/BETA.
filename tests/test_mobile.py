@@ -1058,3 +1058,161 @@ class MobilePreview(unittest.TestCase):
                     self.assertGreater(len({s[0] for s in samples}), 1)
                     self.assertTrue(all(lit > 100 and corner == 0 for _, lit, corner in samples))
             self.assertEqual(len({frames[-1][0] for frames in results.values()}), len(kinds))
+
+    def enter_world(self):
+        self.f.locator('[data-action=beta-open-world]').click()
+        self.page.wait_for_function("window.__betaIntegration().liquidReady")
+        expect(self.page.locator('#liquid-frame')).to_have_css('opacity', '1')
+        world = self.page.query_selector('#liquid-frame').content_frame()
+        expect(world.locator('#betaTrios canvas')).to_be_visible()
+        return world
+
+    def assert_home(self):
+        expect(self.page.locator('#liquid-frame')).to_be_hidden()
+        expect(self.page.locator('#back')).to_be_hidden()
+        expect(self.f.locator('.hero h1')).to_be_visible()
+        self.assertTrue(self.page.evaluate("""()=>document.elementFromPoint(160,190).id==='player-frame'"""))
+        self.f.locator('.world-trigger').click(trial=True)
+
+    def test_world_history_and_retry(self):
+        self.open()
+        page = self.page
+        enter = self.f.locator('[data-action=beta-open-world]')
+        pending = []
+        page.route('**/app/liquid.html*', lambda route: pending.append(route), times=1)
+        enter.click()
+        page.wait_for_timeout(350)
+        self.assertTrue(pending)
+        expect(page.locator('#loading-world')).to_have_count(0)
+        self.assertTrue(page.evaluate("()=>document.elementFromPoint(160,190).id==='player-frame'"))
+        expect(self.f.locator('.hero h1')).to_be_visible()
+        pending[0].fulfill(content_type='text/html', body='<p>failed</p>')
+        expect(page.locator('#world-error')).to_be_visible()
+        self.assert_home()
+        page.locator('#retry').click()
+        page.wait_for_function("window.__betaIntegration().liquidReady")
+        world = page.query_selector('#liquid-frame').content_frame()
+        world.evaluate("window.visitMarker=42")
+        page.evaluate("history.back()")
+        self.assert_home()
+        for _ in range(2):
+            self.assertEqual(self.enter_world().evaluate('window.visitMarker'), 42)
+            page.locator('#back').tap()
+            self.assert_home()
+        self.nav('library')
+        expect(self.f.locator('.world-list')).to_contain_text('Выбери любимых')
+
+    def test_world_local_song_and_artist(self):
+        self.open()
+        f = self.f
+        f.locator('.world-trigger').tap()
+        expect(f.locator('#toast')).to_contain_text('выбери')
+        f.locator('#fileinput').set_input_files([
+            {'name': name+'.wav', 'mimeType': 'audio/wav', 'buffer': tone()}
+            for name in ('Alex G - Mary', 'Alex G - Sarah', 'Mr.Kitty - After Dark',
+                         'Mr.Kitty - Other', 'Alex G Band - Wrong')])
+        f.wait_for_function('window.__betaPlayerDebug().imported===5')
+        world = self.enter_world()
+        for x, y, kind, query in [(234, 435, 'artist', 'Alex G'), (90, 384, 'track', 'After Dark')]:
+            for _ in range(2):
+                self.page.mouse.click(x, y)
+            search = world.locator('.scene-search input')
+            search.fill(query)
+            world.locator('.results button').filter(has_text=query).first.click()
+            tag = world.locator(f'.tag[data-type={kind}]').filter(has_text=query).first
+            tag.evaluate('el=>el.click()')
+            expect(world.locator(f'[data-saved-type={kind}]')).to_have_count(1)
+        self.page.locator('#back').tap()
+        self.assert_home()
+        self.open()
+        f = self.f
+        self.nav('library')
+        expect(f.locator('.world-list')).to_contain_text('Alex G')
+        expect(f.locator('.world-song')).to_have_count(1)
+        expect(f.locator('.world-song')).to_contain_text('After Dark')
+        f.locator('.world-song').click()
+        f.wait_for_function("document.querySelector('#audioLocal').currentTime>.12")
+        self.assertEqual(f.evaluate('__betaPlayerDebug().current'), 'After Dark')
+        self.nav('home')
+        last = 'After Dark'
+        for _ in range(3):
+            f.locator('.world-trigger').tap()
+            f.wait_for_function("__betaPlayerDebug().queue===3 && __betaPlayerDebug().playing")
+            current = f.evaluate('__betaPlayerDebug().current')
+            self.assertIn(current, ('Mary', 'Sarah', 'After Dark'))
+            self.assertNotEqual(last, current)
+            last = current
+        before = f.locator('#audioLocal').evaluate('a=>a.currentTime')
+        world = self.enter_world()
+        for _ in range(2):
+            self.page.mouse.click(166, 192)
+        for kind in ('artist', 'track'):
+            world.locator(f'[data-saved-type={kind}] .saved-remove').click()
+        self.page.locator('#back').tap()
+        self.assert_home()
+        self.assertGreater(f.locator('#audioLocal').evaluate('a=>a.currentTime'), before)
+        self.assertEqual(f.evaluate('__betaPlayerDebug().liked'), 0)
+        self.open()
+        self.nav('library')
+        expect(self.f.locator('.world-song')).to_have_count(0)
+        expect(self.f.locator('.world-list')).not_to_contain_text('Alex G')
+
+    def test_world_verified_and_failed_sources(self):
+        self.open()
+        f = self.f
+        f.evaluate("""localStorage.setItem('beta.liquid.selection.v1',
+            JSON.stringify({v:1,artists:['Alex G','TV Girl','Radiohead','s0rrow','wifiskeleton']}))""")
+        requests = []
+
+        def fixture(route):
+            url = route.request.url
+            if '/stream' in url:
+                requests.append(url.split('/')[-2])
+                route.fulfill(body=tone() if 'good' in url else b'bad data', content_type='audio/wav')
+                return
+            rows = [{'id': id_, 'title': title, 'is_streamable': True,
+                     'user': {'id': owner, 'name': 'Alex G', 'is_verified': verified}}
+                    for id_, title, owner, verified in [
+                        ('broken', 'Mary', 'a', True), ('good', 'Sarah', 'a', True),
+                        ('fake', 'Sarah', 'b', False), ('wrong', 'Unrelated', 'c', True)]]
+            route.fulfill(json={'data': rows}, headers={'access-control-allow-origin': '*'})
+
+        self.page.route('https://api.audius.co/**', fixture)
+        f.evaluate("Math.random=()=>.99")
+        f.locator('.world-trigger').tap()
+        f.wait_for_function("document.querySelector('#audioRemote').currentTime>.1")
+        self.assertEqual(f.evaluate('__betaPlayerDebug().current'), 'Sarah')
+        self.assertEqual(f.evaluate('__betaPlayerDebug().queue'), 1)
+        self.assertIn('broken', requests)
+        self.assertEqual(set(requests), {'good', 'broken'})
+        f.evaluate("localStorage.setItem('beta.liquid.selection.v1',JSON.stringify({v:1,artists:['TV Girl']}))")
+        f.locator('.world-trigger').tap()
+        expect(f.locator('#toast')).to_contain_text('Доступных записей нет')
+        self.assertTrue(f.evaluate('__betaPlayerDebug().playing'))
+
+    def test_world_cancel_during_navigation(self):
+        self.open()
+        pending = []
+        self.page.route('**/app/liquid.html*', lambda r: pending.append(r), times=1)
+        self.f.locator('[data-action=beta-open-world]').evaluate('e=>e.click()')
+        self.page.wait_for_timeout(250)
+        self.assertTrue(pending)
+        self.page.evaluate('history.back()')
+        self.assert_home()
+        if pending:
+            # A late navigation must not cover the player after cancellation.
+            try:
+                pending[0].fulfill(body=(ROOT/'app/liquid.html').read_bytes(), content_type='text/html')
+            except Exception as error:
+                if 'cancel' not in str(error).lower() and 'interception' not in str(error).lower():
+                    raise
+        self.page.wait_for_timeout(250)
+        self.assert_home()
+        self.enter_world()
+        self.page.evaluate('''()=>{
+            document.querySelector('#back').click();
+            document.querySelector('#player-frame').contentDocument.querySelector('[data-action=beta-open-world]').click();
+        }''')
+        self.page.wait_for_function('window.__betaIntegration().liquidReady')
+        self.page.locator('#back').tap()
+        self.assert_home()

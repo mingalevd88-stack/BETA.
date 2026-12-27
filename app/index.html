@@ -12,7 +12,12 @@
 #player-frame,#liquid-frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:#030405}
 #liquid-frame[hidden],#player-frame[hidden],#back[hidden]{display:none!important}
 #back{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:12px;z-index:20;display:flex;align-items:center;gap:8px;min-height:39px;border:1px solid #6b81968c;border-radius:999px;background:#111923ea;box-shadow:0 10px 24px #000a,inset 0 1px 0 #ffffff17;color:#edf3f7;padding:8px 14px;backdrop-filter:blur(20px);font:600 12px system-ui;cursor:pointer}
-#back{min-height:44px;width:44px;padding:0;justify-content:center;gap:0;left:10px;top:calc(8px + env(safe-area-inset-top,0px));font-size:0;background:linear-gradient(145deg,#34485aeb,#111a26f5);border:1px solid #b5cbe285;box-shadow:inset 0 1px 3px #dcefff55,0 6px 20px #0005}#back span{font-size:29px;line-height:1;margin:0}#liquid-frame{z-index:5;opacity:0;transition:opacity .28s ease}#liquid-frame.ready{opacity:1}#loading-world{position:fixed;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,#293e5066,#050a12b3);color:#e7f2ff;font-size:13px;letter-spacing:.13em;text-align:center}#loading-world[hidden]{display:none}#loading-world span{padding:18px 24px;border-radius:24px;border:1px solid #aec5df55;background:#101b28d9;box-shadow:inset 0 1px 3px #e6f4ff4a} @media(prefers-reduced-motion:reduce){#liquid-frame{transition:none}}
+#back{min-height:44px;width:44px;padding:0;justify-content:center;gap:0;left:10px;top:calc(8px + env(safe-area-inset-top,0px));font-size:0;background:linear-gradient(145deg,#34485aeb,#111a26f5);border:1px solid #b5cbe285;box-shadow:inset 0 1px 3px #dcefff55,0 6px 20px #0005}#back span{font-size:29px;line-height:1;margin:0}#liquid-frame{z-index:5;opacity:0;pointer-events:none;transition:opacity .18s ease}
+#liquid-frame.ready{opacity:1;pointer-events:auto}
+#back:focus-visible{outline:2px solid #c9d8ec;outline-offset:2px}
+#world-error{position:fixed;inset:auto 12px calc(95px + env(safe-area-inset-bottom,0px));max-width:420px;margin:auto;padding:15px;border-radius:18px;background:#1d2736;z-index:8}
+#world-error button{background:none;color:white;border:0;text-decoration:underline;min-height:44px}
+@media(prefers-reduced-motion:reduce){#liquid-frame{transition:none}}
 #install{width:min(380px,calc(100% - 32px));max-height:calc(100dvh - 48px);margin:auto;padding:24px;border:1px solid #53677e;border-radius:28px;background:linear-gradient(145deg,#192431,#0c1118 80%);box-shadow:inset 0 1px 3px #ffffff38,0 12px 70px #000b;color:#f1f6fc;font-size:15px;line-height:1.5;color-scheme:dark;overscroll-behavior:contain}
 #install::backdrop{background:#01050abf}
 #install img{display:block;width:68px;height:68px;border-radius:17px;margin:0 auto 14px;box-shadow:0 0 0 1px #b9d1ef4d}
@@ -29,7 +34,8 @@
 <body>
 <iframe id="player-frame" data-src="../docs/index.html" title="BETA · плеер, профиль и персонализация" allow="autoplay; fullscreen"></iframe>
 <iframe id="liquid-frame" title="BETA · три 3D-ядра Liquid" hidden allow="autoplay; fullscreen"></iframe>
-<div id="loading-world" hidden role="status"><span>Открываем Liquid…</span></div><button id="back" type="button" hidden aria-label="Вернуться на главный экран"><span aria-hidden="true">‹</span> На главную</button>
+<div id="world-error" role="alert" hidden>Не удалось открыть Liquid. Главная доступна. <button id="retry">Повторить</button><button id="dismiss">Закрыть</button></div>
+<button id="back" type="button" hidden aria-label="Вернуться на главный экран"><span aria-hidden="true">‹</span> На главную</button>
 <dialog id="install" aria-labelledby="install-title">
  <img src="icons/beta-180.png" alt="" width="68" height="68">
  <h1 id="install-title" tabindex="-1" autofocus>Установить BETA</h1>
@@ -59,12 +65,80 @@
 <script>
 (function(){
  'use strict';
- const player=document.getElementById('player-frame'),liquid=document.getElementById('liquid-frame'),back=document.getElementById('back'),loading=document.getElementById('loading-world');let wait=0,opening=false;
- function showLiquid(){if(opening||!liquid.hidden)return;opening=true;back.hidden=false;loading.hidden=false;loading.firstElementChild.textContent='Открываем Liquid…';liquid.classList.remove('ready');liquid.hidden=false;player.contentWindow?.BetaSignatureOrb?.pause?.(true);liquid.src='liquid.html?v=8aff3fd368258e12';const started=performance.now();function check(){if(!opening)return;let ready=false;try{ready=!!liquid.contentWindow?.__betaV40}catch{}if(ready){opening=false;loading.hidden=true;liquid.classList.add('ready');player.hidden=true;return}if(performance.now()-started>12000){opening=false;loading.firstElementChild.textContent='Liquid не загрузился. Вернись на главную и попробуй снова.';return}wait=setTimeout(check,40)}wait=setTimeout(check,40);}
- function showPlayer(){opening=false;clearTimeout(wait);player.hidden=false;player.contentWindow?.BetaSignatureOrb?.pause?.(false);liquid.hidden=true;liquid.classList.remove('ready');liquid.removeAttribute('src');back.hidden=true;loading.hidden=true;
-  try{const doc=player.contentDocument;const home=doc.querySelector('#bottomnav [data-action="nav"][data-view="home"]')||doc.querySelector('.nav [data-action="nav"][data-view="home"]');if(home)home.click();}catch(e){console.warn('BETA navigation',e)}
+ const player=document.getElementById('player-frame'),liquid=document.getElementById('liquid-frame');
+ const back=document.getElementById('back'),failure=document.getElementById('world-error');
+ const url='liquid.html?v=a9c9bacc79cd9d0d';
+ let phase='home',timer,started,elapsed=0,loaded=false,waitingBack=false,reopen=false;
+ // Keep the player mounted and painted beneath Liquid, including during a failed navigation.
+ function home(error=false){
+  clearTimeout(timer);
+  const wasOpen=phase==='world';
+  phase='home';
+  liquid.contentDocument?.defaultView?.betaSuspend?.();
+  liquid.classList.remove('ready');
+  liquid.inert=true;
+  back.hidden=true;
+  player.inert=false;
+  player.contentWindow?.BetaSignatureOrb?.pause(false);
+  if(wasOpen)player.contentWindow?.betaWorldChanged?.();
+  if(!wasOpen||matchMedia('(prefers-reduced-motion:reduce)').matches)liquid.hidden=true;
+  else timer=setTimeout(()=>{liquid.hidden=true},200);
+  failure.hidden=!error;
+  if(error)loaded=false;
+  player.contentDocument.querySelector('[data-action=beta-open-world]')?.focus({preventScroll:true});
  }
- back.addEventListener('click',showPlayer);
+ function leave(error=false){
+  if(phase==='home')return;
+  home(error);
+  if(history.state?.world){waitingBack=true;history.back()}
+ }
+ function reveal(doc){
+  if(phase!=='opening'||doc!==liquid.contentDocument)return;
+  if(!doc.defaultView?.__betaV40 || !doc.querySelector('canvas')?.clientWidth)return leave(true);
+  clearTimeout(timer);
+  elapsed=performance.now()-started;
+  phase='world';loaded=true;
+  player.inert=true;
+  player.contentWindow?.BetaSignatureOrb?.pause(true);
+  liquid.inert=false;
+  liquid.classList.add('ready');
+  back.focus({preventScroll:true});
+ }
+ function showLiquid(){
+  if(phase!=='home')return;
+  if(waitingBack){reopen=true;return}
+  failure.hidden=true;
+  clearTimeout(timer);
+  phase='opening';started=performance.now();
+  if(!history.state?.world)history.pushState({world:true},'');
+  back.hidden=false;
+  liquid.inert=true;
+  liquid.hidden=false;
+  timer=setTimeout(()=>leave(true),8000);
+  if(loaded && liquid.contentDocument?.defaultView?.betaResume)liquid.contentWindow.betaResume();
+  else {
+   // Avoid a nested history entry pointing to about:blank on Android Back.
+   liquid.contentWindow.location.replace(new URL(url,location.href).href);
+  }
+ }
+ window.betaWorldFrame=(doc,ok)=>{
+  if(doc!==liquid.contentDocument)return;
+  if(phase==='home'){if(!ok)loaded=false;doc.defaultView?.betaSuspend?.();return}
+  if(!ok)leave(true);else reveal(doc);
+ };
+ liquid.addEventListener('load',()=>{
+  if(phase==='opening' && liquid.contentDocument?.URL!=='about:blank' && !liquid.contentDocument?.defaultView?.betaResume)leave(true);
+ });
+ window.addEventListener('popstate',()=>{
+  waitingBack=false;
+  if(history.state?.world)showLiquid();
+  else if(phase!=='home')home();
+  else if(reopen){reopen=false;showLiquid()}
+ });
+ if(history.state?.world)history.replaceState(null,'');
+ back.addEventListener('click',()=>leave());
+ document.getElementById('retry').onclick=showLiquid;
+ document.getElementById('dismiss').onclick=()=>failure.hidden=true;
  player.addEventListener('load',()=>{
   try{
    const doc=player.contentDocument;
@@ -77,12 +151,12 @@
    },true);
   }catch(e){console.error('BETA integration',e)}
  });
- const build='d3c6b448728575d6';
+ const build='ded891f319c4bd25';
  const version=new URL(location.href).searchParams.get('v')||build;
  const playerURL=new URL(player.dataset.src,location.href);
  playerURL.searchParams.set('v',version);
  if(version!==build)playerURL.searchParams.set('build',build);
  player.src=playerURL.href;
- window.__betaIntegration=()=>({screen:liquid.hidden?'player':'liquid',playerReady:!!player.contentWindow?.__betaPlayerDebug,liquidReady:!!liquid.contentWindow?.__betaV40,selected:!!localStorage.getItem('beta.liquid.selection.v1')});
+ window.__betaIntegration=()=>({screen:phase==='world'?'liquid':'player',phase,elapsed,playerReady:!!player.contentWindow?.__betaPlayerDebug,liquidReady:phase==='world',selected:!!localStorage.getItem('beta.liquid.selection.v1')});
 })();
 </script></body></html>

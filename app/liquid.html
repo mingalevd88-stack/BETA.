@@ -407,7 +407,7 @@ const cores=[0,1,2].map(i=>({id:i,x:0,y:0,vx:0,vy:0,homeX:0,homeY:0,r:0,phase:ra
 const ptr={down:false,target:-1,drag:false,x:0,y:0,startX:0,startY:0,vx:0,vy:0,at:0};
 const bonds=[{a:0,b:1,v:0},{a:0,b:2,v:0},{a:1,b:2,v:0}];
 function anchors(w,h){return w<h*.9?[[.52,.30],[.28,.60],[.73,.68]]:[[.27,.50],[.51,.36],[.75,.59]];}
-function resize(){const rect=root.getBoundingClientRect(),nw=Math.max(1,rect.width),nh=Math.max(1,rect.height),ratio=Math.min(nw/W,nh/H),a=anchors(nw,nh);const first=W===1;for(const c of cores){if(!first){c.x*=nw/W;c.y*=nh/H;c.vx*=ratio;c.vy*=ratio;c.grow*=ratio;for(const p of c.parts){p.x*=nw/W;p.y*=nh/H;p.z*=ratio;p.vx*=ratio;p.vy*=ratio;p.vz*=ratio;p.rest=p.rest.map(x=>x*ratio);}}c.homeX=nw*a[c.id][0];c.homeY=nh*a[c.id][1];if(first){c.x=c.homeX;c.y=c.homeY;}}W=nw;H=nh;R=Math.min(W*.162,H*.145,92);for(const c of cores)c.r=R*(c.id===0?1.03:c.id===1?.96:1.0);const dpr=window.devicePixelRatio||1,q=Math.min(2.5,dpr*1.14,Math.sqrt(1050000/(W*H)))*quality;const width=Math.max(1,Math.round(W*q)),height=Math.max(1,Math.round(H*q));
+function resize(){const rect=root.getBoundingClientRect();if(!rect.width||!rect.height)return;const nw=Math.max(1,rect.width),nh=Math.max(1,rect.height),ratio=Math.min(nw/W,nh/H),a=anchors(nw,nh);const first=W===1;for(const c of cores){if(!first){c.x*=nw/W;c.y*=nh/H;c.vx*=ratio;c.vy*=ratio;c.grow*=ratio;for(const p of c.parts){p.x*=nw/W;p.y*=nh/H;p.z*=ratio;p.vx*=ratio;p.vy*=ratio;p.vz*=ratio;p.rest=p.rest.map(x=>x*ratio);}}c.homeX=nw*a[c.id][0];c.homeY=nh*a[c.id][1];if(first){c.x=c.homeX;c.y=c.homeY;}}W=nw;H=nh;R=Math.min(W*.162,H*.145,92);for(const c of cores)c.r=R*(c.id===0?1.03:c.id===1?.96:1.0);const dpr=window.devicePixelRatio||1,q=Math.min(2.5,dpr*1.14,Math.sqrt(1050000/(W*H)))*quality;const width=Math.max(1,Math.round(W*q)),height=Math.max(1,Math.round(H*q));
  if(cv.width!==width||cv.height!==height||first){cv.width=width;cv.height=height;renderer.fieldTexture()}
 }
 function updateHint(){const broken=cores.some(c=>c.mode==='burst'||c.mode==='gather');actions.style.display=broken?'flex':'none';gatherBtn.style.display=cores.some(c=>c.mode==='burst')?'':'none';if(broken)hint.innerHTML='Капли взаимодействуют с прикосновениями<br>Каждое ядро живёт собственной жизнью';else if(selected<0)hint.innerHTML='Коснись ядра, чтобы узнать его название<br>Перемещай ядра — металл перетекает и колышется';else hint.innerHTML='Нажми ещё раз для разрушения<br>или соедини ядро с соседним';}
@@ -1172,7 +1172,7 @@ const typeOwner=(type)=>type==='mood'?0:type==='artist'?2:1;
 const normText=s=>String(s).toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/tvgerl/g,'tv girl').replace(/[\s._-]+/g,'').trim();
 const ease=x=>{x=C(x,0,1);return 1-Math.pow(1-x,3)};
 const hash=(n)=>{let x=Math.sin(n*127.1+82.13)*43758.5453;return x-Math.floor(x)};
-function initWorld(){worldInit=true;clearWorld();restoreSelection()}
+function initWorld(){worldInit=true;clearWorld();restoreSelection();updateChosen()}
 function clearWorld(preserveSelection=false){
  closePreview();hideArtist();
  for(const obj of liveTags.values())obj.el.remove();liveTags.clear();places.clear();tagLayer.replaceChildren();opened.clear();if(!preserveSelection){activeMoods.clear();selectedSongs.clear();selectedArtists.clear();}focusItem=null;pages={mood:0,track:0,artist:0};moodChangeAt=-1;
@@ -1358,7 +1358,7 @@ function selectChip(it){
  // Selection never moves the selected item to centre or rearranges existing items.
  const freshTrack=it.type==='track'&&!selectedSongs.has(Number(it.id));
  focusItem=it;toggleItem(it.type,it.type==='track'?Number(it.id):it.id);
- if(freshTrack)startPreviewSong(SONGS[Number(it.id)]);
+ if(freshTrack&&window===window.parent)startPreviewSong(SONGS[Number(it.id)]);
  results.style.display='none';
 }
 function cycle(){
@@ -1528,13 +1528,32 @@ cv.addEventListener('pointermove',e=>{if(!ptr.down)return;const [x,y]=local(e),n
 function up(e){if(!ptr.down)return;const target=ptr.target,drag=ptr.drag;ptr.down=false;ptr.vx=ptr.vy=0;ptr.target=-1;if(target>=0&&!drag){if(selected===target)burst(cores[target]);else select(target);}try{cv.releasePointerCapture(e.pointerId)}catch(_){}}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 resize();new ResizeObserver(resize).observe(root);updateHint();initWorld();
-let animation=0;
+let animation=0,suspended=false,firstFrame=true;
+function notifyParent(ok){
+ if(window.parent!==window)try{window.parent.betaWorldFrame?.(document,ok)}catch{}
+}
+window.betaSuspend=()=>{
+ suspended=true;cancelAnimationFrame(animation);ptr.down=false;
+ closePreview();hideArtist();searchInput.blur();
+};
+window.betaResume=()=>{
+ suspended=false;firstFrame=true;
+ resize();visibility();
+};
+cv.addEventListener('webglcontextlost',()=>notifyParent(false));
 function visibility(){
  cancelAnimationFrame(animation);prev=0;
- if(!document.hidden)animation=requestAnimationFrame(frame);
+ if(!document.hidden&&!suspended)animation=requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange',visibility);
-function frame(now){if(!root.isConnected||document.hidden)return;animation=requestAnimationFrame(frame);if(!prev){prev=now;render();return}const elapsed=now-prev;if(elapsed<15)return;prev=now;const dt=Math.min(elapsed/1000,.06),steps=Math.ceil(dt/.009);for(let i=0;i<steps;i++)integrate(dt/steps);render();worldFrame(dt);fpsFrames++;fpsSpan+=elapsed;if(fpsSpan>4400){const fps=fpsFrames*1000/fpsSpan;if(fps<23&&quality>.67){quality*=.89;resize();}else if(fps>39&&quality<.99){quality=Math.min(1,quality*1.06);resize();}fpsFrames=fpsSpan=0;}}visibility();
-}catch(e){console.error(e);error.style.display='grid';error.textContent='Ошибка запуска жидкого металла: '+e.message;}
+function frame(now){if(!root.isConnected||document.hidden||suspended)return;animation=requestAnimationFrame(frame);if(!prev){
+  prev=now;
+  try{
+   render();
+   if(firstFrame){firstFrame=false;notifyParent(!gl?.isContextLost())}
+  }catch(e){console.error(e);cancelAnimationFrame(animation);notifyParent(false)}
+  return;
+ }const elapsed=now-prev;if(elapsed<15)return;prev=now;const dt=Math.min(elapsed/1000,.06),steps=Math.ceil(dt/.009);for(let i=0;i<steps;i++)integrate(dt/steps);render();worldFrame(dt);fpsFrames++;fpsSpan+=elapsed;if(fpsSpan>4400){const fps=fpsFrames*1000/fpsSpan;if(fps<23&&quality>.67){quality*=.89;resize();}else if(fps>39&&quality<.99){quality=Math.min(1,quality*1.06);resize();}fpsFrames=fpsSpan=0;}}visibility();
+ }catch(e){try{window.parent.betaWorldFrame?.(document,false)}catch{}console.error(e);error.style.display='grid';error.textContent='Ошибка запуска жидкого металла: '+e.message;}
 })();
 </script></body></html>
