@@ -826,3 +826,43 @@ class MobilePreview(unittest.TestCase):
             self.page.mouse.up()
             expect(control).to_have_value(str(target))
             self.assertEqual(f.evaluate("p=>+document.documentElement.style.getPropertyValue(p)",prop),target/100)
+
+    @unittest.skipUnless(ENGINE == 'chromium', 'WebGL mesh inspection uses Chromium SwiftShader')
+    def test_obsidian_has_recessed_faces_and_broken_edges(self):
+        self.open()
+        # Inspect the actual GPU upload. A painted fault on a smooth ball
+        # cannot pass, even if the still image has plenty of dark pixels.
+        models = self.f.evaluate("""() => {
+            const gl = WebGLRenderingContext.prototype, upload = gl.bufferData;
+            const host = document.querySelector('.hero-orb'), models = [];
+            gl.bufferData = function(target, data, usage) {
+                if (target === this.ARRAY_BUFFER && usage === this.STATIC_DRAW) {
+                    const low = new Map(), high = new Set();
+                    let steps = 0;
+                    // Position, normal and signed illumination, seven floats per vertex.
+                    for (let i = 0; i < data.length; i += 7) {
+                        const [x,y,z,a,b,c] = data.subarray(i,i+6);
+                        const r = Math.hypot(x,y,z), key = [x,y,z].join(',');
+                        if (r > .75) high.add(key);
+                        if (r >= .69) continue;
+                        const first = low.get(key);
+                        if (!first) low.set(key,[a,b,c]);
+                        else if (first[0]*a + first[1]*b + first[2]*c < .8) steps++;
+                    }
+                    models.push({deep:low.size, intact:high.size, steps, triangles:data.length/21});
+                }
+                return upload.call(this,target,data,usage);
+            };
+            try {
+                for (const kind of ['obsidian','obsidian2','obsidian3','obsidian4'])
+                    BetaSignatureOrb.mount(host,kind,'');
+                return models;
+            } finally { gl.bufferData = upload; }
+        }""")
+        self.assertEqual(len(models), 4)
+        for model in models:
+            with self.subTest(model=model):
+                self.assertGreater(model['deep'], 30)
+                self.assertGreater(model['intact'], model['deep'])
+                self.assertGreater(model['steps'], 10)
+                self.assertLess(model['triangles'], 11000)
