@@ -132,6 +132,8 @@ html,body{margin:0;background:#030405;color:#e8e9ed;font-family:system-ui,-apple
 </style></head><body><div id="betaTrios"><canvas aria-label="Три интерактивных жидкометаллических ядра"></canvas><div class="droplet-tags" aria-label="Настроения, треки и исполнители"></div><div class="top-status" aria-live="polite"></div><div class="substatus" aria-live="polite"></div><button class="more" type="button">Ещё ↻</button><div class="scene-search"><div class="chosen-strip"></div><div class="results" role="listbox"></div><div class="searchbar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Поиск треков и исполнителей · русский / English…" autocomplete="off" aria-label="Поиск по музыкальному миру"><button type="button" aria-label="Очистить поиск">×</button></div></div><div class="wordmark">BETA LIQUID</div><div class="underword">CLEAN MERGE · V31 · MOOD JOURNEY · FRIENDS EDITION</div><div class="focusLabel"><div class="main"></div><div class="sub">Нажми ещё раз, чтобы разрушить</div></div><div class="actions"><button class="gather">Собрать ядра</button><button class="secondary restart">Начать заново</button></div><div class="hint">Коснись ядра, чтобы узнать его название<br>Перемещай ядра — металл перетекает и колышется</div><div class="error"></div></div>
 <script>
 (()=>{'use strict';
+// A late response after Back can land in a hidden iframe. It has no draw buffer.
+if(window.frameElement?.hidden)return;
 const root=document.getElementById('betaTrios'),cv=root.querySelector('canvas'),label=root.querySelector('.focusLabel'),labelMain=label.querySelector('.main'),hint=root.querySelector('.hint'),actions=root.querySelector('.actions'),gatherBtn=root.querySelector('.gather'),restartBtn=root.querySelector('.restart'),error=root.querySelector('.error');
 const gl=cv.getContext('webgl',{alpha:false,antialias:false,powerPreference:'default'});
 
@@ -1547,6 +1549,8 @@ function visibility(){
 }
 document.addEventListener('visibilitychange',visibility);
 function frame(now){if(!root.isConnected||document.hidden||suspended)return;animation=requestAnimationFrame(frame);if(!prev){
+  // WebKit may deliver a frame before the first non-zero ResizeObserver entry.
+  if(W===1||H===1){resize();if(W===1||H===1)return}
   prev=now;
   try{
    render();
